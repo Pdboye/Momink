@@ -1,0 +1,28 @@
+# ---- PlatformIO / 构建产物 ----
+.pio/
+.pioenvs/
+.piolibdeps/
+sdkconfig.old
+
+# ---- 固件与发布镜像（由源码生成；发布件走 GitHub Releases）----
+*.bin
+*.elf
+*.map
+*.zip
+releases/
+dist/
+
+# ---- 临时与调试产物 ----
+tools/_*
+*.log
+*.tmp
+*.pyc
+__pycache__/
+.venv/
+node_modules/
+.DS_Store
+Thumbs.db
+
+# ---- 编辑器与系统 ----
+.vscode/
+.idea/

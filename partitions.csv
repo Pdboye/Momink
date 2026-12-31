@@ -1,0 +1,13 @@
+# Name,   Type, SubType, Offset,   Size,     Flags
+# MoInk R2.7.0 partition table (4MB flash). Plain ASCII only - do NOT add
+# UTF-8/Chinese comments here: PlatformIO parses this with the system
+# default encoding (GBK on Chinese Windows) and will crash on non-ASCII.
+# R2.7.0: OTA removed - wired flashing only. The two 0x170000 OTA slots
+#         are merged into one "factory" app (0x10000..0x2F0000 = 2.875MB),
+#         giving ~2x headroom for upcoming features. otadata deleted.
+#         store unchanged at 0x2F0000 (8 carousel slots, 1MB).
+#         All offsets 0x10000-aligned. Must full-flash merged.bin once.
+nvs,      data, nvs,     0x9000,   0x4000,
+phy,      data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x2E0000,
+store,    data, spiffs,  0x2F0000, 0x110000,

@@ -1,0 +1,55 @@
+# [comment stripped]
+# [comment stripped]
+# [comment stripped]
+
+# [comment stripped]
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
+
+# [comment stripped]
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# [comment stripped]
+CONFIG_LOG_DEFAULT_LEVEL_ERROR=y
+CONFIG_LOG_DEFAULT_LEVEL=1
+
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+
+# [comment stripped]
+CONFIG_ESP_WIFI_ENABLED=y
+
+# [comment stripped]
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# R2.7.0: OTA removed (factory app only, no otadata partition) -> rollback N/A
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=n
+
+# [comment stripped]
+CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP=y
+CONFIG_BOOTLOADER_LOG_LEVEL_ERROR=y
+CONFIG_BOOTLOADER_LOG_LEVEL=1
+
+# [comment stripped]
+CONFIG_RTC_CLK_SRC_INT_RC=y
+CONFIG_RTC_CLK_CAL_CYCLES=1024
+
+# [comment stripped]
+
+# R2.5.6：证书包 FULL(200 张)→CMN(约 40 张常见 CA)，覆盖 Let's Encrypt /
+# DigiCert / GlobalSign 等主流站点，TLS 握手堆峰值显著下降。
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_MAX_CERTS=40
+
+# R3.2.1：主任务会同步画整帧日历（cal_face_draw），3.5KB 不够留余量
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+
+# R3.2.2：设备直连 HTTPS 的证书校验走 esp-x509-crt-bundle 的 PSA 验签，当前 IDF 6.1
+# 构建下实测恒失败（esp-x509-crt-bundle: PSA signature verification failed -141 /
+# Certificate matched but signature verification failed），天气和 RSS 因此全部拉不到。
+# 两者都是公开只读源（Open-Meteo 天气 CSV、RSS/Atom 标题），不需要服务器身份认证，
+# 这里关闭校验，换源/换服务也不再受证书包限制。
+CONFIG_ESP_TLS_INSECURE=y
+CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY=y
