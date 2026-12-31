@@ -1,0 +1,3735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="moink-page-version" content="R3.6.0">
+<title>墨印 · MoInk</title>
+<style>
+/* R1.3.0 UI 打磨：--mut 加深至对比度 ≈4.6:1；--acc-deep 供文字场景（对比度 ≈4.6:1），
+   --acc 保留给边框/装饰/手柄等非文字用途。 */
+:root{ --bg:#faf7f2; --card:#fff; --line:#eee6da; --ink:#2b2620; --mut:#7a6f5e;
+       --acc:#e07a3f; --acc-deep:#b25719; --acc2:#3f7d6b; --ok:#2e7d4f; --err:#c0392b; }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+body{ background:var(--bg); color:var(--ink);
+      font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
+      font-size:15px; line-height:1.55; -webkit-text-size-adjust:none; text-size-adjust:none; }
+header{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+        padding:14px 16px 8px; }
+header h1{ margin:0; font-size:20px; font-weight:700; letter-spacing:.5px; }
+header .sub{ margin-top:2px; font-size:12px; color:var(--mut); }
+#hdrBrand{ min-width:0; }
+#hdrL,#hdrR{ display:flex; align-items:center; gap:8px; min-width:0; }
+.iconbtn{ width:36px; height:36px; padding:0; flex-shrink:0; display:inline-flex;
+          align-items:center; justify-content:center; background:#f1ece1;
+          color:#8a7a5c; border-radius:10px; }
+#backBtn{ width:auto; height:36px; padding:0 14px 0 10px; gap:6px;
+          background:#f1ece1; color:var(--ink); }
+#backBtn b{ font-size:14px; font-weight:600; }
+#conn{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px;
+       border-radius:99px; font-size:12px; background:#eee6da; color:#6b5c44;   /* 评审 P1-3：3.38:1 → ≈4.9:1 */
+       white-space:nowrap; flex-shrink:0; }
+#conn::before{ content:""; width:7px; height:7px; border-radius:50%;
+               background:#b4a88f; flex-shrink:0; }
+#conn.ok{ background:#e3f2e8; color:var(--ok); }
+#conn.ok::before{ background:var(--ok); }
+main{ max-width:640px; margin:0 auto; padding:6px 14px 40px; }
+footer#appFoot{ max-width:640px; margin:0 auto; padding:2px 14px 34px;
+                display:flex; align-items:center; justify-content:center; gap:14px;
+                flex-wrap:wrap; font-size:12px; color:var(--mut); }
+footer#appFoot b{ font-weight:400; }
+footer#appFoot a{ color:var(--mut); text-decoration:none;
+                  border-bottom:1px solid var(--line); padding-bottom:1px; }
+footer#appFoot a:active,footer#appFoot a:hover{ color:var(--acc-deep); border-bottom-color:var(--acc-deep); }
+.card{ background:var(--card); border:1px solid var(--line); border-radius:16px;
+       padding:16px; margin:12px 0; }
+/* 评审 P2-1：节标题统一 h2（原 h3 导致 h1→h3 跳级）；样式沿用原 h3 视觉。 */
+.card h2{ margin:16px 0 6px; font-size:14px; color:var(--acc-deep); font-weight:700; }
+.card h2 .tag{ font-size:11px; color:var(--mut); font-weight:400; margin-left:6px; }
+.row{ display:flex; align-items:center; gap:10px; margin:8px 0; flex-wrap:wrap; }
+.row label{ font-size:13px; color:var(--mut); min-width:56px; }
+.hint{ font-size:12px; color:var(--mut); margin:6px 0; }
+button{ font-family:inherit; cursor:pointer; border:none; border-radius:10px;
+        background:var(--acc); color:#fff; font-size:14px; padding:9px 16px; }
+button.mini{ background:#f1ece1; color:var(--ink); padding:7px 12px; font-size:13px; }
+button.sec{ background:var(--acc2); }
+button.danger{ background:var(--err); }
+button:disabled{ opacity:.45; cursor:default; }
+button:not(:disabled):active{ filter:brightness(.93); }
+/* R1.5.0 首页 =「屏幕上放什么」：拍立得 / 待办 / 轮播 三个内容 tab。
+   配色沿用原 #modes 的分段控件（浅米底 + 白底选中），对比度评审 P1-3 一起带过来。 */
+/* R2.3.0 ①：功能栏固定常驻顶部（底部常驻与拍照页固定底栏的上传按钮冲突，已移除该设置） */
+#cvtabs.dock-top{ position:sticky; top:0; z-index:25; box-shadow:0 4px 12px rgba(75,55,30,.12); }
+#cvtabs{ display:flex; background:#f1ece1; border-radius:12px; padding:3px;
+         max-width:420px; margin:10px auto 2px; gap:3px; }
+#cvtabs .cvTab{ flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+                background:transparent; color:#6f6353; padding:10px 0;
+                font-size:14px; border-radius:9px; }
+#cvtabs .cvTab.on{ background:#fff; color:var(--acc-deep); font-weight:600;
+                   box-shadow:0 1px 3px rgba(75,55,30,.12); }
+
+/* R2.5.6 图文：三个功能区合并进一个流程；上传栏常驻底部；选项紧凑 */
+#actions.dock-bottom{ position:sticky; bottom:0; z-index:20; background:var(--bg,#fff);
+  padding:8px 0 4px; margin-top:8px; border-top:1px solid var(--line); }
+.mergeStep{ border-top:1px dashed var(--line); margin-top:14px; padding-top:8px; }
+.mergeStep > h2{ font-size:15px; margin:2px 0 8px; }
+/* R2.6.0：选图常驻底部（紧凑条），上传移到画面设置里 */
+#pickDock #drop{ padding:10px 12px; border-style:solid; border-width:1px;
+  border-radius:10px; font-size:14px; }
+#pickDock #drop b{ font-size:14px; }
+#pickDock #filerow{ gap:6px; }
+#actions .sec{ min-height:38px; }
+#calWLat,#calWLon{ font-size:13px; }
+
+.pane{ display:none; }
+.pane.on{ display:block; }
+#steps{ display:flex; align-items:center; justify-content:center; gap:8px;
+        margin:8px 0 2px; font-size:12px; color:var(--mut); flex-wrap:wrap; }
+#steps span.on{ color:var(--acc-deep); font-weight:600; }
+#steps span.done{ color:var(--ok); font-weight:600; }
+#steps i{ font-style:normal; color:#d9cfbf; }
+.infoGrid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 4px; }
+.infoGrid>div{ background:#faf6ee; border-radius:10px; padding:8px 11px; }
+.infoGrid span{ display:block; font-size:11px; color:var(--mut); }
+.infoGrid b{ font-size:13.5px; }
+#editorGrid{ min-width:0; }
+#editLeft,#editRight{ min-width:0; }
+@media (min-width:900px){
+  main{ max-width:1020px; }
+  #editorGrid{ display:grid; grid-template-columns:minmax(0,1fr) 400px;
+               gap:20px; align-items:start; }
+  #editRight{ position:sticky; top:10px; }
+  #prev{ max-width:340px; }
+}
+button.preset{ background:#f1ece1; color:var(--ink); padding:7px 12px; font-size:13px; }
+button.preset.on{ background:var(--acc2); color:#fff; }
+input[type=text],input[type=password],input[type=number],input[type=time],select,textarea{
+  font-family:inherit; font-size:14px; border:1px solid var(--line); border-radius:10px;
+  padding:8px 10px; background:#fff; color:var(--ink); }
+textarea{ width:100%; min-height:84px; resize:vertical; }
+input[type=range]{ flex:1; min-width:120px; }
+/* R3.3.0：网络页 RSS 区块 —— 大输入框 / 已保存源回显 / 胶囊开关 / 小号居中周期输入 */
+/* R3.4.0：订阅源输入框收成 2 行高（去掉占位说明文字），保存图标按钮放在它右侧 */
+.rssFeedRow{ display:flex; align-items:stretch; gap:8px; }
+.rssInput{ min-height:56px; height:56px; font-size:13px; line-height:1.45; padding:8px 10px;
+  flex:1 1 auto; min-width:0; resize:none; }
+.rssSaveBtn{ flex:0 0 auto; width:48px; padding:0; display:flex; align-items:center;
+  justify-content:center; border-radius:10px; }
+.rssSaved{ font-size:12.5px; line-height:1.7; background:#faf6ee; border:1px solid var(--line);
+  border-radius:10px; padding:8px 10px; word-break:break-all; color:var(--ink); }
+.rssSaved.none{ color:var(--mut); }
+.rssToggle{ display:flex; align-items:center; gap:10px; width:100%; border:none; cursor:pointer;
+  border-radius:99px; padding:11px 16px; font-size:14px; font-weight:600; color:#fff;
+  background:#b3a99a; transition:background .15s; }
+.rssToggle.on{ background:var(--acc,#2f7d4f); }
+.rssToggleTxt{ font-size:12px; font-weight:500; opacity:.92; }
+.rssToggle .knob{ margin-left:auto; flex:none; width:40px; height:22px; border-radius:99px;
+  background:rgba(255,255,255,.35); position:relative; }
+.rssToggle .knob::after{ content:""; position:absolute; top:2px; left:2px; width:18px; height:18px;
+  border-radius:50%; background:#fff; transition:left .15s; }
+.rssToggle.on .knob::after{ left:20px; }
+.rssIntBox{ display:flex; align-items:center; gap:4px; font-size:12.5px; color:var(--mut); }
+/* R3.4.0：日历配色 —— 按「背景/月份/日期」「月日描边/普通日期/节假日」「农历/今日/宜/忌」三行排 */
+#calColorGrid{ margin-top:8px; max-width:440px; }
+.calColorRow{ display:flex; align-items:center; gap:7px 10px; flex-wrap:wrap; margin-bottom:7px; }
+.calColorRow label{ display:flex; align-items:center; gap:4px; white-space:nowrap; font-size:12px; min-width:0; }
+.rssIntBox input[type=number]{ width:50px; flex:none; padding:6px 2px; text-align:center; font-size:14px; }
+input[type=number].mins{ width:88px; flex:none; }   /* 节奏分钟数：小宽度数值框 */
+input[type=range],input[type=checkbox]{ accent-color:var(--acc); }
+input[type=file]{ font-size:13px; }
+#drop{ border:2px dashed var(--line); border-radius:14px; padding:26px 16px; text-align:center;
+       color:var(--mut); cursor:pointer; }
+#drop.has{ border-style:solid; border-color:#d9cfbf; }
+#drop.has br,#drop.has span{ display:none; }   /* 已选图后 <b> 换文案，隐藏旧的两行提示 */
+#filerow{ display:flex; align-items:center; gap:6px; margin-top:0; }
+/* R3.4.0：常驻栏 = 缩略图 + 换图 + 上传(缩小) + 加入轮播(上传右侧) */
+#filerow #go{ flex:1 1 auto; min-width:0; padding:8px 8px; font-size:12.5px; white-space:nowrap; }
+#filerow #padAddCar{ flex:0 0 auto; padding:8px 9px; font-size:12.5px; white-space:nowrap; }
+#filerow #refile{ flex:0 0 auto; padding:8px 8px; font-size:12.5px; white-space:nowrap; }
+#thumb{ width:56px; height:40px; object-fit:cover; border-radius:8px; border:1px solid var(--line); }
+#fname{ font-size:12px; color:var(--mut); flex:1; word-break:break-all; }
+/* R2.5.9：宽度跟随预览框（不再 fit-content —— 那会被画布的固有宽度撑大，
+   让覆盖在 #prev 上的画笔层错位） */
+#prevWrap{ position:relative; width:100%; max-width:420px; margin:10px auto; }
+#objLayer{ position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; overflow:hidden; }
+.tobj{ position:absolute; pointer-events:auto; cursor:move; white-space:pre-wrap;
+       text-align:center; line-height:1.35; transform-origin:center center; touch-action:none;
+       color:transparent; }
+.tobj.sel{ outline:1.5px dashed var(--acc); outline-offset:2px; }
+.tobj .hnd{ position:absolute; width:26px; height:26px; border-radius:50%;
+            background:var(--acc); border:2px solid #fff; box-sizing:border-box;
+            touch-action:none; }
+.tobj .h-s{ right:-13px; bottom:-13px; cursor:nwse-resize; }
+.tobj .h-r{ right:-13px; top:-13px; cursor:grab; }
+.tobj .h-w{ left:-13px; bottom:-13px; cursor:ew-resize; }
+.tobj .h-del{ left:-13px; top:-13px; cursor:pointer; background:#e5484d; }
+.tobj .hnd::after{ font-style:normal; position:absolute; inset:0; color:#fff;
+                   font-size:13px; line-height:22px; text-align:center; }
+.tobj .h-s::after{ content:"\2198"; }
+.tobj .h-r::after{ content:"\21BB"; font-size:15px; }
+.tobj .h-w::after{ content:"\2194"; }
+.tobj .h-del::after{ content:"\00D7"; font-weight:700; }
+.padGrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:6px 0; }
+.padGrid label{ font-size:12.5px; color:var(--mut); display:flex; align-items:center; justify-content:center; gap:5px; background:#faf6ef; border:1px solid #eee5d8; border-radius:10px; padding:7px 4px; }
+.padGrid input[type=number]{ width:100%; min-width:0; padding:5px 4px; box-sizing:border-box; }
+.padGrid input[type=checkbox]{ margin:0; flex:none; }
+@media (max-width:520px){ .padGrid{ grid-template-columns:repeat(2,1fr); } }
+.row .pair{ display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+#prev{ display:block; width:100%; max-width:420px; margin:0 auto; border:1px solid var(--line);
+       border-radius:10px; background:#fff; }
+/* R3.2.0：画笔层已删除（手机先编辑好），预览框 #prev 独立显示四色效果。 */
+#stathint{ font-size:12px; color:var(--mut); text-align:center; margin:4px 0; }
+#msg{ margin:10px 0 0; font-size:13.5px; min-height:20px; }
+#msg.ok{ color:var(--ok); } #msg.err{ color:var(--err); }
+/* R1.3.0 UI 打磨 P1：预览空态提示 / 文字面板数值回显 / 键盘焦点 / 触屏热区。 */
+#prevHint{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+           padding:0 24px; font-size:12px; color:var(--mut); text-align:center; pointer-events:none;
+           background:#fff; border:1px solid var(--line); border-radius:10px; }
+#textPanel output{ font-size:12px; color:var(--mut); min-width:24px; text-align:right; }
+#drop:focus-visible{ outline:2px solid var(--acc-deep); outline-offset:2px; }
+@media (pointer:coarse){
+  button.mini{ padding:12px 14px; min-height:44px; }
+  .iconbtn{ width:44px; height:44px; }
+  #backBtn{ height:44px; }
+  #cvtabs .cvTab{ min-height:44px; }
+  input[type=text],input[type=password],input[type=number],select,textarea{ font-size:16px; }   /* 评审 P2-4：iOS 聚焦不自动放大 */
+  .tobj .hnd::before{ content:""; position:absolute; inset:-9px; border-radius:50%; }
+}
+/* R1.3.0 UI 打磨：手机端把 提示/上传/进度/消息 收进固定底栏，上传按钮始终可达。 */
+#actions{ margin-top:2px; }
+@media (max-width:899px){
+  body{ padding-bottom:112px; }
+  #actions{ position:fixed; left:0; right:0; bottom:0; z-index:30;
+            background:var(--card); border-top:1px solid var(--line);
+            padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+            box-shadow:0 -4px 16px rgba(75,55,30,.07); }
+  #msg{ margin-top:6px; }
+}
+/* R1.1.3（FB-014）：设置项就地保存状态 —— 保存成功/失败都必须看得见。 */
+.savestate{ display:inline-flex; align-items:center; margin:0; padding:3px 9px;
+            border-radius:99px; font-size:12.5px; font-weight:700; line-height:1.35; }
+.savestate:empty{ display:none; }
+.savestate.busy{ background:#f1ece1; color:var(--mut); }
+.savestate.ok{ background:#e3f2e8; color:var(--ok); }
+.savestate.warn{ background:#fdf1dc; color:#a5701a; }
+.savestate.err{ background:#fbe4e1; color:var(--err); }
+/* R1.4.0（FB-017）：相册轮播 —— 缩略图列表。 */
+/* R3.2.0：画笔工具条样式已删除（手机先编辑好）。 */
+/* R2.2.0 ③：相册管理头部 + 传输进度条 */
+.albumHead{ display:flex; align-items:baseline; gap:10px; margin:4px 0 2px; }
+#carList{ display:flex; flex-wrap:wrap; gap:12px; margin:8px 0 2px; }
+/* R2.5.4：算法选择改紧凑面板 —— 原生 select 弹出层字体大且占满整屏 */
+.algoWrap{ position:relative; display:inline-block; max-width:100%; }
+.algoBtn{ font-size:13px; line-height:1.25; padding:6px 10px; border:1px solid var(--line);
+  border-radius:8px; background:#fff; color:var(--fg,#333); cursor:pointer; }
+.algoPop{ position:absolute; z-index:60; left:0; top:calc(100% + 4px);
+  width:min(330px,86vw); max-height:44vh; overflow:auto; box-sizing:border-box;
+  display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:8px;
+  border:1px solid var(--line); border-radius:10px; background:#fff;
+  box-shadow:0 6px 22px rgba(0,0,0,.18); }
+.algoPop[hidden]{ display:none; }
+.algoOpt{ font-size:12px; line-height:1.25; padding:7px 6px; text-align:left;
+  border:1px solid var(--line); border-radius:7px; background:#faf8f4;
+  color:var(--fg,#333); cursor:pointer; }
+.algoOpt.sel{ background:var(--acc); border-color:var(--acc); color:#fff; }
+
+#carList .carItem{ width:72px; position:relative; text-align:center; }
+#carList .carItem canvas{ box-sizing:border-box; width:72px; height:auto; display:block;
+                          background:#fff; border:2px solid var(--line); border-radius:8px; }
+#carList .carItem.cur canvas{ border-color:var(--acc-deep); }
+#carList .carNo{ font-size:11px; color:var(--mut); margin-top:2px; line-height:1.3; }
+#carList .carItem.cur .carNo{ color:var(--acc-deep); font-weight:700; }
+#carList .carBroken{ box-sizing:border-box; width:72px; height:94px; display:flex;
+                     align-items:center; justify-content:center; background:#faf6ee;
+                     border:2px dashed var(--line); border-radius:8px;
+                     font-size:11px; color:var(--mut); }
+#carList .carDel{ position:absolute; right:-8px; top:-8px; width:26px; height:26px; padding:0;
+                  border-radius:50%; background:var(--err); color:#fff; font-size:16px; line-height:1; }
+#carList .carDel::before{ content:""; position:absolute; inset:-5px; border-radius:50%; }
+@media (pointer:coarse){
+  #carList .carDel{ width:36px; height:36px; font-size:19px; right:-10px; top:-10px; }
+  #carList .carDel::before{ inset:-6px; }
+}
+#bar,#bar2{ display:none; height:8px; background:#eee6da; border-radius:99px; overflow:hidden; margin:10px 0; }
+#fill,#fill2{ height:100%; width:0; background:var(--acc); border-radius:99px; transition:width .15s; }
+.stat{ display:flex; justify-content:space-between; font-size:13.5px; padding:5px 0;
+       border-bottom:1px dashed var(--line); }
+.stat:last-child{ border-bottom:none; }
+.stat b{ font-weight:600; }
+.stat .k{ color:var(--mut); }
+details{ margin:10px 0; }
+details summary{ cursor:pointer; font-weight:600; font-size:14px; color:var(--ink); }
+.slider{ display:flex; align-items:center; gap:10px; margin:6px 0; }
+.slider label{ font-size:12.5px; color:var(--mut); width:78px; flex-shrink:0; }
+.slider output{ font-size:12px; color:var(--mut); width:44px; text-align:right; }
+.dmark{ display:inline-block; margin-left:6px; font-size:11px; color:var(--acc2); }
+.dmark.off{ visibility:hidden; }
+@media (max-width:480px){ .slider label{ width:66px; } }
+
+/* ===== R2.5.6 手机适配：选项小列表/居中/收紧留白/不超宽 ===== */
+.card{ padding:12px; margin:10px 0; }
+.card h2{ font-size:13px; margin:10px 0 4px; }
+.row{ gap:7px; margin:5px 0; align-items:center; }
+.row label{ font-size:12px; min-width:50px; flex-shrink:0; }
+.hint{ font-size:11px; margin:4px 0; line-height:1.45; }
+button{ font-size:13px; padding:7px 13px; }
+button.mini{ font-size:12px; padding:6px 10px; }
+/* 紧凑下拉按钮：小字、限宽、超长省略、不撑破卡片 */
+.algoBtn{ font-size:12px; padding:5px 9px; max-width:min(280px,74vw);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left; }
+/* R2.5.7：弹出菜单改为以视口居中 —— 原 left:0 相对按钮定位，靠右的下拉
+   （如实体按键）在窄屏上整块溢出屏幕右侧。fixed + 视口中心保证永不越界。 */
+.algoPop{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+  grid-template-columns:1fr; width:min(320px,92vw); max-height:70vh; }
+.algoOpt{ font-size:12px; padding:7px 8px; text-align:center; }
+/* 设置项：标签与控件同一行、整体适当缩进、避免溢出屏宽 */
+details > .row, .card > .row{ padding-left:4px; }
+select, input[type=text], input[type=number]{ max-width:100%; min-width:0; font-size:12px; }
+.row > span{ min-width:0; }
+/* 数字输入框紧凑 */
+input.mins{ width:74px; font-size:12px; padding:5px 7px; }
+/* 复选框行：文字不换行挤占，允许折行 */
+.row label:has(input[type=checkbox]){ min-width:0; white-space:normal; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div id="hdrL">
+    <div id="hdrBrand">
+      <h1>墨印 · MoInk</h1>
+      <div class="sub">把喜欢的瞬间，放在身边</div>
+    </div>
+    <button class="iconbtn" id="backBtn" style="display:none" aria-label="返回创作">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><b>设备设置</b>
+    </button>
+  </div>
+  <div id="hdrR">
+    <div id="conn">未连接</div>
+    <button class="iconbtn" id="gearBtn" aria-label="设备设置" title="设备设置">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <div id="tab-image">
+  <!-- ============ 首页：屏幕上放什么（拍立得 / 待办 / 轮播） ============ -->
+  <div id="cvtabs" role="tablist" aria-label="画面内容">
+    <button type="button" class="cvTab on" id="cvTabP" role="tab" aria-selected="true" aria-controls="panePolaroid">图文</button>
+    <button type="button" class="cvTab" id="cvTabK" role="tab" aria-selected="false" aria-controls="paneCal">日历</button>
+    <button type="button" class="cvTab" id="cvTabW" role="tab" aria-selected="false" aria-controls="paneWeb">网络</button>
+  </div>
+  <section class="card pane on" id="panePolaroid" role="tabpanel" aria-labelledby="cvTabP">
+    <div id="steps"><span class="on">① 选图 · 调画质</span><i>→</i><span>② 上屏 / 轮播</span></div>
+
+    <div id="editorGrid"><div id="editLeft">
+      <div id="styleCard">
+    <h2>画面设置<span class="tag">仅作用于图像</span></h2>
+
+    <div id="ctrls"></div>
+      <div class="row">
+        <label for="dmode">抖动</label>
+        <select id="dmode">
+          <option value="fs">Floyd-Steinberg</option>
+          <option value="stucki">Stucki</option>
+          <option value="jarvis">Jarvis-JN</option>
+          <option value="sierra3">Sierra-3</option>
+          <option value="atkinson">Atkinson</option>
+          <option value="burkes">Burkes</option>
+          <option value="sierra2">Sierra-2</option>
+          <option value="sierra">Sierra Lite</option>
+          <option value="bayer">Bayer 8×8</option>
+          <option value="none">无抖动</option>
+        </select>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="mini" id="resetAdv">恢复默认参数</button>
+      </div>
+      <div class="hint" style="margin:6px 0 0">手机里先编辑好（裁剪 / 文字 / 贴纸），这里只调四色画质 → 上传上屏或加入轮播。</div>
+      <span class="savestate" id="drawmsg"></span>
+      </div>
+  </div><div id="editRight">
+    <div id="prevWrap"><canvas id="prev" width="552" height="768"></canvas><div id="prevHint">选择图片后这里显示屏幕效果</div></div>
+    <div id="actions">
+      <div id="pickDock">      <div id="drop" role="button" tabindex="0"><b>📷 打开相机拍照 / 选图</b></div>
+      <input type="file" id="file" accept="image/*" capture="environment" style="display:none" aria-label="调用相机拍摄">
+      <div id="filerow" style="display:none">
+        <img id="thumb" alt="">
+        <button class="mini" id="refile">换图</button>
+        <button class="mini sec" id="go" disabled aria-label="上传并刷新屏幕" title="上传并刷新屏幕">📤 上传</button>
+        <button class="mini" id="padAddCar" aria-label="加入轮播" title="加入轮播">＋ 加入轮播</button>
+      </div></div>
+      <div id="stathint"></div>
+      <div id="bar"><div id="fill"></div></div>
+      <p id="msg" aria-live="polite"></p>
+    </div>
+  </div></div>
+  
+<section class="card mergeStep" id="paneCar" role="tabpanel" aria-labelledby="cvTabC">
+    <h2 style="margin-top:0">② 上屏 / 轮播 · 传给开发板并设置自动播放</h2>
+
+
+    <!-- R3.2.2：待传队列已删除 —— 回到 R1.5.8 口径：图文页画质区的「＋ 加入轮播」
+         直接把当前画面写进设备轮播槽（和「上传并刷新屏幕」同一条打包链）。 -->
+    <div class="albumHead">
+      <b>相册轮播</b><span class="hint" style="margin:0" id="carCount2"></span>
+    </div>
+    <div class="hint">加图：在图文页底部常驻栏插好图、调好画质后点 <b>＋ 加入轮播</b> 直接写入设备（槽满先删）。</div>
+    <div class="row" style="margin-top:6px">
+      <span class="savestate" id="carlistmsg"></span>
+    </div>
+
+    <!-- 轮播设置 -->
+    <details id="carCfgBox" style="margin-top:14px" open>
+      <summary>轮播设置（相册管理 / 按键触发）</summary>
+      <div class="row" style="margin-top:4px">
+        <span class="hint" style="margin:0" id="carCount">—</span>
+      </div>
+      <div id="carList"></div>
+    <!-- R3.5.0：删除「换下一张」按钮与「到换图间隔就换下一张」自动轮播开关 ——
+         现在换图一律由机身按键触发（见下面「按键触发」），手机页面不再触发换图。 -->
+    <div class="row">
+      <label for="carModeSel">播放顺序</label>
+      <select id="carModeSel">
+        <option value="0">顺序循环</option>
+        <option value="1">随机</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="carIntMin">换图间隔</label>
+      <span><input type="number" id="carIntMin" class="mins" min="0" max="1440" step="5" inputmode="numeric"> 分钟</span>
+      <span class="hint" style="margin:0">0 = 不自动换图，最短 5 分钟</span>
+    </div>
+    <div class="row">
+      <label for="carBtnTrig">按键触发</label>
+      <span><input type="checkbox" id="carBtnTrig"> 按一下机身按键立即开始轮播（打断拍照 / 网络 / 信息画面，需 R2.4.0 固件）</span>
+    </div>
+    <div class="row">
+      <label>当前节奏</label>
+      <span class="hint" style="margin:0" id="carWakeHint">—</span>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="mini" id="carSaveCfg">保存轮播设置</button>
+      <button class="mini sec" id="keySimCar">⏭ 模拟按键换图</button>
+      <span class="savestate" id="carcfgmsg"></span>
+      <span class="savestate" id="keySimCarMsg"></span>
+    </div>
+    <div class="hint">还没接实体按键？这个按钮等价于按一下「功能 = 轮播下一张」的按键：立即打断当前画面换下一张，用来预览打断效果。按键 GPIO 在「设置 → 实体按键」里自定义。</div>
+    </details>
+    <div class="hint">加入轮播不刷新屏幕；换下一张请按一下机身按键（或上面「模拟按键换图」）。传完图设备约 15 秒内回深睡（省电：那几十秒热点是开着的）。画面存在设备内部，升级固件不丢；恢复出厂或长按按键会一并清空。</div>
+  </section>
+  </section>
+
+  
+
+  
+
+  <section class="card pane" id="paneCal" role="tabpanel" aria-labelledby="cvTabK">
+
+    <details id="calBox" open>
+      <summary>整屏日历（固件渲染）</summary>
+
+      <div style="text-align:center">
+        <canvas id="calPrev" width="552" height="768" style="display:inline-block;width:100%;max-width:300px;aspect-ratio:552/768;border:1px solid var(--line);border-radius:10px;background:#f2eee4"></canvas>
+        <div class="hint">预览与固件渲染同款版式（R3.1.0 · 15 天天气角标）· 来源：<span id="calPrevSrc">页面模拟预览</span></div>
+      </div>
+
+    <div class="row">
+      <label>自动改日期</label>
+      <span class="hint" style="margin:0">默认开启：每天到换日时刻自己醒来，把当天日历上屏后回深睡（不启热点）。点「保存日历设置」把屏幕交回日历（RSS / 轮播会自动关闭）。</span>
+    </div>
+    <div class="row">
+      <label for="calTodH">换日时刻</label>
+      <span class="rssIntBox">
+        <input type="number" id="calTodH" min="0" max="23" inputmode="numeric" value="0" aria-label="换日小时"> 时
+        <input type="number" id="calTodM" min="0" max="59" inputmode="numeric" value="1" aria-label="换日分钟"> 分
+      </span>
+      <span class="hint" style="margin:0">默认 00:01，与 RSS 更新周期同样填小时 / 分钟</span>
+    </div>
+    <div class="row">
+      <label>设备日期</label>
+      <span class="hint" style="margin:0" id="calNow">—</span>
+    </div>
+    <div class="row">
+      <label>下次改日期</label>
+      <span class="hint" style="margin:0" id="calNext">—</span>
+    </div>
+    <div class="row">
+      <label>自动校时</label>
+      <span class="hint" style="margin:0" id="calSntp">—</span>
+    </div>
+
+    <div class="row" style="display:block">
+      <label>配色（四色任选）</label>
+      <span class="hint" style="margin:0">黑 / 白 / 黄 / 红 —— 字体保持固件原样，不更改</span>
+      <div id="calColorGrid">
+        <div class="calColorRow">
+          <label>背景<select id="calCbg"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+          <label>月份<select id="calCmon"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+          <label>日期<select id="calCday"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+        </div>
+        <div class="calColorRow">
+          <label>月日描边<select id="calCedge"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+          <label>普通日期<select id="calCgrid"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+          <label>节假日<select id="calChol"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+        </div>
+        <div class="calColorRow">
+          <label>农历<select id="calClun"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+          <label>今日<select id="calCtoday"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+          <label>宜<select id="calCyi"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+          <label>忌<select id="calCji"><option value="0">黑</option><option value="1">白</option><option value="2">黄</option><option value="3">红</option></select></label>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="display:block;margin-top:6px">
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px">显示天气<span class="hint" style="margin:0">默认开启</span></label>
+      <span class="hint" style="margin:0">设备联网后自己获取天气（Open-Meteo 免 key，<b>每天随日历换日自动更新一次</b>），调好后无需手机。填城市经纬度即可（例：北京 39.90 / 116.40）；经纬度会随「保存日历设置」一起写入设备，「更新天气」可让设备立刻拉一次。需设备连入局域网 WiFi。</span>
+      <div class="row" style="margin-top:6px;flex-wrap:nowrap;white-space:nowrap">
+        <label style="min-width:auto">纬度</label><input type="number" id="calWLat" step="0.01" value="39.90" style="width:90px">
+        <label style="min-width:auto">经度</label><input type="number" id="calWLon" step="0.01" value="116.40" style="width:90px">
+        <button class="mini" id="calWNow">更新天气</button>
+        <span class="savestate" id="calWmsg"></span>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+      <button class="mini" id="calSaveCfg">保存日历设置</button>
+      <button class="mini" id="calSync">同步今天日期</button>
+      <button class="mini" id="calShow">立即显示今天</button>
+      <span class="savestate" id="calcfgmsg"></span>
+      <span class="savestate" id="calmsg"></span>
+    </div>
+    <div class="hint">开着「启用联网」时（设置 → 局域网连接），设备自己把日期校准，<b>不必</b>再手动点「同步今天日期」。</div>
+    <div class="hint">开着日历时第一次点「保存日历设置」会立刻把当天刷上屏（整屏刷新约 15~25 秒），之后每个换日时刻设备自己刷。</div>
+    </details>
+
+    <details id="gcalBox" open style="margin-top:14px">
+      <summary>简约日历叠加（叠在画面角落，可与轮播共存）</summary>
+
+      <div style="text-align:center">
+        <canvas id="gcalPrev" width="552" height="768" style="display:inline-block;width:100%;max-width:220px;border:1px solid var(--line);border-radius:10px;background:#fff"></canvas>
+      </div>
+
+      <div class="row">
+        <label for="gcalOn">启用叠加</label>
+        <span><input type="checkbox" id="gcalOn"> 在画面角落叠加日历</span>
+      </div>
+      <div class="row">
+        <label>显示内容</label>
+        <span class="pair" style="flex-wrap:wrap">
+          <label><input type="checkbox" id="gcalDate" checked> 日期</label>
+          <label><input type="checkbox" id="gcalTime" checked> 时间</label>
+          <label><input type="checkbox" id="gcalLunar"> 农历</label>
+          <label><input type="checkbox" id="gcalFest"> 节假日</label>
+          <label><input type="checkbox" id="gcalYiJi"> 宜忌</label>
+          <label><input type="checkbox" id="gcalBat"> 电量</label>
+        </span>
+      </div>
+      <div class="row" style="flex-wrap:nowrap;white-space:nowrap">
+        <label style="flex:none">位置·对齐</label>
+        <span class="pair" style="flex:1;justify-content:flex-end">
+          <select id="gcalPos" aria-label="位置"><option value="tl">左上</option><option value="tr">右上</option><option value="bl">左下</option><option value="br">右下</option><option value="rand">随机</option></select>
+          <select id="gcalAlign" aria-label="对齐"><option value="left">居左</option><option value="center">居中</option><option value="right">居右</option><option value="rand">随机</option></select>
+        </span>
+      </div>
+      <div class="row">
+        <label for="gcalSize">字号</label>
+        <span><input type="range" id="gcalSize" min="16" max="56" value="26" style="width:150px"> <output id="gcalSizeOut">26</output></span>
+      </div>
+      <div class="row">
+        <button class="mini" id="gcalApply">应用并保存</button>
+        <span class="savestate" id="gcalmsg"></span>
+      </div>
+      <div class="hint">文字一律「反相」渲染：读叠加区底色逐像素反转（PS 反相同款），任何画面上都融洽。宜忌按传统建除十二神推算，仅供娱乐参考。</div>
+      <div class="hint">「电量」行取设备实时读数（/api/info 的 bat_mv），按单节锂电 3.0V 空 ~ 4.2V 满折算，格式如「当前电量：50%」；没接电池或读不到时显示「—」。</div>
+      <div class="hint">叠加是页面合成时画进去的：改完设置后，重新传输画面（轮播传图 / 拍照上传 / 创意图文上屏）即可带上新样式。</div>
+    </details>
+  </section>
+  <section class="card pane" id="paneWeb" role="tabpanel" aria-labelledby="cvTabW">
+    <h2 style="margin-top:0">网络 · RSS 订阅</h2>
+    <div class="hint">R3.4.0：设备自己连家里 WiFi 拉 RSS / Atom 源（免页面参与），每个源取最新 5 条标题<b>自动折行</b>绘成文字卡上屏；多个源按周期轮换。RSS 与「日历 / 相册轮播」互斥：开启 RSS 会自动关掉它们。RSS 失败卡或标题卡在屏时，<b>按一下机身按键</b>（或点下面「换下一个源」）立刻切到下一个源。</div>
+
+    <div class="row" style="display:block">
+      <label for="rssFeeds">订阅源</label>
+      <div class="rssFeedRow">
+        <textarea id="rssFeeds" rows="2" class="rssInput" aria-label="RSS 订阅源列表，每行一个" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <button class="mini sec rssSaveBtn" id="rssSaveFeeds" title="保存订阅源到设备" aria-label="保存订阅源到设备">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        </button>
+      </div>
+      <span class="savestate" id="rssFeedsMsg" style="margin-top:5px"></span>
+    </div>
+    <div class="row" style="display:block">
+      <label>设备已保存的订阅源</label>
+      <div id="rssSaved" class="rssSaved">—</div>
+    </div>
+
+    <div class="row" style="display:block">
+      <button type="button" class="rssToggle" id="rssToggle" aria-pressed="false">
+        <span>开启 RSS 自主订阅</span>
+        <span id="rssToggleTxt" class="rssToggleTxt">未开启</span>
+        <span class="knob"></span>
+      </button>
+    </div>
+    <div class="row">
+      <label for="rssIntH">更新周期</label>
+      <span class="rssIntBox">
+        <input type="number" id="rssIntH" min="0" max="24" inputmode="numeric" aria-label="刷新周期小时"> 小时
+        <input type="number" id="rssIntM" min="0" max="59" inputmode="numeric" aria-label="刷新周期分钟"> 分钟
+      </span>
+      <button class="mini sec" id="rssSaveCfg">保存</button>
+      <span class="savestate" id="rssMsg"></span>
+    </div>
+    <div class="row">
+      <button class="mini" id="rssPull">立即更新并上屏</button>
+      <button class="mini" id="rssNext">换下一个源</button>
+    </div>
+    <div id="rssStatus" class="hint" style="margin:4px 0"></div>
+    <div id="rssTitles"></div>
+    <div class="hint">需要先在右上角 ⚙「设置」里配好局域网 WiFi（STA）。每次周期到期设备自己醒来连 WiFi 拉取（约 15~30 秒）再回深睡；关闭状态只保留订阅源，不上屏。</div>
+  </section>
+
+  </div><!-- /tab-image -->
+
+  <div id="tab-device" style="display:none">
+  <!-- ================= 设备 ================= -->
+  <section class="card">
+    <h2 style="margin-top:0">设备信息</h2>
+    <div class="infoGrid">
+      <div><span>版本</span><b id="i-verD">—</b></div>
+      <div><span>接口</span><b id="i-apiD">—</b></div>
+      <div><span>屏幕</span><b id="i-panel">—</b></div>
+      <div><span>当前热点</span><b id="i-ssid">—</b></div>
+      <div><span>局域网 IP</span><b id="i-staip">—</b></div>
+      <div><span>空闲内存</span><b id="i-heap">—</b></div>
+      <div><span>帧缓冲</span><b id="i-fb">—</b></div>
+      <div><span>电池</span><b id="i-bat">—</b></div>
+      <div><span>在线设备</span><b id="i-clients">—</b></div>
+    </div>
+
+    <details>
+      <summary>休眠与唤醒</summary>
+    <div class="row">
+      <label for="sleepSel">休眠</label>
+      <select id="sleepSel">
+        <option value="300">5 分钟</option>
+        <option value="0" selected>不休眠</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="wakeMin">自动唤醒</label>
+      <span><input type="number" id="wakeMin" class="mins" min="0" max="1440" step="5" inputmode="numeric"> 分钟</span>
+      <span class="hint" style="margin:0">0 = 关闭；醒来开热点等人传图（3 分钟）</span>
+    </div>
+    <div class="row">
+      <button class="mini" id="saveSleep">保存休眠设置</button>
+      <span class="savestate" id="sleepmsg"></span>
+    </div>
+    <div class="hint">「不休眠」不等于永不入睡：只要开了自动唤醒、轮播换图或日历改日期，设备空闲约 3 分钟后仍会睡下去（否则定时器没被武装，节奏一次也不会触发）。</div>
+    </details>
+
+    <details>
+      <summary>热点设置</summary>
+    <div class="row">
+      <label for="apSsid">热点名</label>
+      <input type="text" id="apSsid" maxlength="32" placeholder="留空 = MoInk-XXXX">
+    </div>
+    <div class="row">
+      <label for="apPass">密码</label>
+      <input type="password" id="apPass" maxlength="64" placeholder="留空 = 开放">
+    </div>
+    <div class="row" id="apClearRow" style="display:none">
+      <label for="apClearPw">清除密码</label>
+      <span><input type="checkbox" id="apClearPw"> 改为开放热点（与上方密码二选一）</span>
+    </div>
+    <div class="row">
+      <label for="wifiPwrSel">WiFi 功率</label>
+      <select id="wifiPwrSel">
+        <option value="0">高</option>
+        <option value="1">中</option>
+        <option value="2">低</option>
+      </select>
+      <span class="hint" style="margin:0">连不上/传输不稳时再调低</span>
+    </div>
+    <div class="row"><button class="mini" id="saveAp">保存热点设置</button><span class="savestate" id="apmsg"></span></div>
+    </details>
+
+    <details>
+      <summary>局域网连接</summary>
+    <div class="row">
+      <label for="staEnable">启用联网</label>
+      <span><input type="checkbox" id="staEnable"> 连入路由器 WiFi（通过局域网 IP 访问）</span>
+    </div>
+    <div class="row">
+      <label for="staSsid">WiFi 名称</label>
+      <input type="text" id="staSsid" maxlength="32" placeholder="你家的 WiFi 名（SSID）">
+    </div>
+    <div class="row">
+      <label for="staPass">WiFi 密码</label>
+      <input type="text" id="staPass" maxlength="64" placeholder="WiFi 密码（明文显示）">
+    </div>
+    <div class="row">
+      <label>状态</label>
+      <span class="hint" style="margin:0" id="staHint">—</span>
+    </div>
+    <div class="row"><button class="mini" id="saveSta">保存联网设置</button><span class="savestate" id="stamsg"></span></div>
+    </details>
+
+    <!-- R2.3.0 ①：功能栏固定常驻顶部，不再提供位置设置（底部常驻与拍照页底栏上传按钮冲突） -->
+
+    <details>
+      <summary>屏幕设置</summary>
+    <div class="row">
+      <label for="panelSel">屏幕</label>
+      <select id="panelSel"><option value="0">A0</option><option value="1">A1</option></select>
+    </div>
+    <div class="row" id="a1Row" style="display:none">
+      <label for="a1Sel">A1 驱动</label>
+      <select id="a1Sel">
+        <option value="1">768×552 顺序</option>
+        <option value="2">方案A 原生800×600</option>
+      </select>
+    </div>
+    <div class="row"><label><input type="checkbox" id="hflip"> 左右镜像</label></div>
+    <div class="row">
+      <label for="rotateSel">画面旋转</label>
+      <select id="rotateSel"><option value="0" selected>0°</option><option value="1">180°</option></select>
+    </div>
+    <div class="hint">物理屏幕固定横屏 768×552；180° 用于上下装反时把画面转正。90°/270° 需额外整屏缓冲，本机内存不支持。</div>
+    <div class="row"><button class="mini" id="savePanel">保存</button><span class="savestate" id="panelmsg"></span></div>
+    </details>
+
+
+    <details>
+      <summary>实体按键（R2.5.0，外接按键接这里）</summary>
+    <div class="row">
+      <label>按键 A</label>
+      <span class="pair">
+        <select id="keyAGpio" aria-label="按键A引脚"><option value="-1">未接</option><option value="0">GPIO0</option><option value="2">GPIO2</option><option value="5">GPIO5</option><option value="8">GPIO8</option><option value="9">GPIO9</option><option value="20">GPIO20</option><option value="21">GPIO21</option></select>
+        <select id="keyAFunc" aria-label="按键A动作"><option value="0">无动作</option><option value="1" selected>轮播下一张（RSS 开时换源）</option><option value="2">显示今天</option><option value="3">日历：显示今天</option><option value="4">RSS：换下一个源</option></select>
+      </span>
+    </div>
+    <div class="row">
+      <label>按键 B</label>
+      <span class="pair">
+        <select id="keyBGpio" aria-label="按键B引脚"><option value="-1">未接</option><option value="0">GPIO0</option><option value="2">GPIO2</option><option value="5">GPIO5</option><option value="8">GPIO8</option><option value="9">GPIO9</option><option value="20" selected>GPIO20</option><option value="21">GPIO21</option></select>
+        <select id="keyBFunc" aria-label="按键B动作"><option value="0">无动作</option><option value="1">轮播下一张（RSS 开时换源）</option><option value="2" selected>显示今天</option><option value="3">日历：显示今天</option><option value="4">RSS：换下一个源</option></select>
+      </span>
+    </div>
+    <div class="row"><button class="mini" id="keySave">保存按键设置</button><span class="savestate" id="keymsg"></span></div>
+    <div class="hint"><b>接法（红黄双按键模块）</b>：模块共 4 根线，通常是「共地 2 根 + 红键信号 1 根 + 黄键信号 1 根」；用万用表通断档量出按红键时才导通的那一对、按黄键时才导通的那一对。把两根信号线分别接下面选的 GPIO，公共端接 GND（固件内部上拉，按下为低）。若量出每个按键各 2 根、彼此不共地，则每根信号接 GPIO、另一端接 GND。<br>
+    <b>可用脚</b>：你这块板空闲的是 <b>GPIO0 / 2 / 5 / 8 / 9 / 20 / 21</b>。其中 <b>GPIO0 / 2 / 5 属于 RTC 口，深睡中也能唤醒</b>；GPIO8 / 9 / 20 / 21 只在屏幕亮着时有效（深睡叫不醒）。两键别选同一个脚。</div>
+    </details>
+
+    <details>
+
+      <summary>系统维护</summary>
+      <div class="hint">R2.7.0 起 OTA 已取消，仅支持<b>有线刷机</b>（USB 整包刷 merged.bin）。热点开着时仍可传图 / 改设置 / 推天气。</div>
+      <div class="row" style="margin-top:10px">
+        <button class="mini" id="clearBtn">清理残影</button><span class="savestate" id="clrmsg"></span>
+        <button class="mini" id="saveOffline" style="display:none">下载离线客户端</button>
+      </div>
+    </details>
+
+    <button class="danger" id="factory" style="width:100%;margin-top:12px">恢复出厂设置</button>
+    <p class="savestate" id="facmsg" style="margin-top:12px"></p>
+  </section>
+  </div><!-- /tab-device -->
+
+</main>
+
+<footer id="appFoot">
+  <span>墨印 · MoInk<b id="footVer"></b></span>
+  <a href="https://github.com/mccding/huaweimoink" target="_blank" rel="noopener noreferrer">GitHub · mccding/huaweimoink</a>
+</footer>
+<script>
+(function(){var m=document.querySelector('meta[name="moink-page-version"]');
+var e=document.getElementById("footVer");
+if(m&&m.content&&e){ e.textContent=" · 版本 "+m.content; }})();
+</script>
+
+<script>
+/* ===== solarlunar v2.0.7 | MIT | 农历换算（角标用） ===== */
+!function(b,f){"object"==typeof exports&&"object"==typeof module?module.exports=f():"function"==typeof define&&define.amd?define("solarlunar",[],f):"object"==typeof exports?exports.solarlunar=f():b.solarlunar=f()}(this,function(){return function(b){function f(c){if(e[c])return e[c].exports;var t=e[c]={i:c,l:!1,exports:{}};return b[c].call(t.exports,t,t.exports,f),t.l=!0,t.exports}var e={};return f.m=b,f.c=e,f.d=function(b,e,c){f.o(b,e)||Object.defineProperty(b,e,{configurable:!1,enumerable:!0,get:c})},f.n=function(b){var e=b&&b.__esModule?function(){return b.default}:function(){return b};return f.d(e,"a",e),e},f.o=function(b,f){return Object.prototype.hasOwnProperty.call(b,f)},f.p="",f(f.s=0)}([function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0});var c=e(1),t=function(b){return b&&b.__esModule?b:{default:b}}(c);f.default=t.default,b.exports=f.default},function(b,f,e){"use strict";function c(b){return b&&b.__esModule?b:{default:b}}Object.defineProperty(f,"__esModule",{value:!0});var t=e(2),a=c(t),r=e(3),n=c(r),d=e(4),u=c(d),s=e(5),o=c(s),l=e(6),i=c(l),p=e(7),y=c(p),h=e(8),v=c(h),g=e(9),D=c(g),M=e(10),_=c(M),m=e(11),x=c(m),T=e(12),j=c(T),I={lunarInfo:a.default,solarMonth:n.default,gan:u.default,zhi:o.default,animals:i.default,lunarTerm:y.default,lTermInfo:v.default,nStr1:D.default,nStr2:_.default,nStr3:x.default,nStr4:j.default,lYearDays:function(b){var f,e=348;for(f=32768;f>8;f>>=1)e+=I.lunarInfo[b-1900]&f?1:0;return e+I.leapDays(b)},leapMonth:function(b){return 15&I.lunarInfo[b-1900]},leapDays:function(b){return I.leapMonth(b)?65536&I.lunarInfo[b-1900]?30:29:0},monthDays:function(b,f){return f>12||f<1?-1:I.lunarInfo[b-1900]&65536>>f?30:29},solarDays:function(b,f){if(f>12||f<1)return-1;var e=f-1;return 1==e?b%4==0&&b%100!=0||b%400==0?29:28:I.solarMonth[e]},toGanZhi:function(b){return I.gan[b%10]+I.zhi[b%12]},getTerm:function(b,f){if(b<1900||b>2100)return-1;if(f<1||f>24)return-1;var e=I.lTermInfo[b-1900],c=[parseInt("0x"+e.substr(0,5)).toString(),parseInt("0x"+e.substr(5,5)).toString(),parseInt("0x"+e.substr(10,5)).toString(),parseInt("0x"+e.substr(15,5)).toString(),parseInt("0x"+e.substr(20,5)).toString(),parseInt("0x"+e.substr(25,5)).toString()],t=[c[0].substr(0,1),c[0].substr(1,2),c[0].substr(3,1),c[0].substr(4,2),c[1].substr(0,1),c[1].substr(1,2),c[1].substr(3,1),c[1].substr(4,2),c[2].substr(0,1),c[2].substr(1,2),c[2].substr(3,1),c[2].substr(4,2),c[3].substr(0,1),c[3].substr(1,2),c[3].substr(3,1),c[3].substr(4,2),c[4].substr(0,1),c[4].substr(1,2),c[4].substr(3,1),c[4].substr(4,2),c[5].substr(0,1),c[5].substr(1,2),c[5].substr(3,1),c[5].substr(4,2)];return parseInt(t[f-1])},toChinaYear:function(b){var f=parseInt(b/1e3),e=parseInt(b%1e3/100),c=parseInt(b%100/10),t=b%10;return I.nStr4[f]+I.nStr4[e]+I.nStr4[c]+I.nStr4[t]+"年"},toChinaMonth:function(b){if(b>12||b<1)return-1;var f=I.nStr3[b-1];return f+="月"},toChinaDay:function(b){var f;switch(b){case 10:f="初十";break;case 20:f="二十";break;case 30:f="三十";break;default:f=I.nStr2[Math.floor(b/10)],f+=I.nStr1[b%10]}return f},getAnimal:function(b){return I.animals[(b-4)%12]},solar2lunar:function(b,f,e){if(b<1900||b>2100)return-1;if(1900==b&&1==f&&e<31)return-1;if(b)var c=new Date(b,parseInt(f)-1,e);else var c=new Date;var t,a=0,r=0,b=c.getFullYear(),f=c.getMonth()+1,e=c.getDate(),n=(Date.UTC(c.getFullYear(),c.getMonth(),c.getDate())-Date.UTC(1900,0,31))/864e5;for(t=1900;t<2101&&n>0;t++)r=I.lYearDays(t),n-=r;n<0&&(n+=r,t--);var d=new Date,u=!1;d.getFullYear()==b&&d.getMonth()+1==f&&d.getDate()==e&&(u=!0);var s=c.getDay(),o=I.nStr1[s];0==s&&(s=7);var l=t,a=I.leapMonth(t),i=!1;for(t=1;t<13&&n>0;t++)a>0&&t==a+1&&0==i?(--t,i=!0,r=I.leapDays(l)):r=I.monthDays(l,t),1==i&&t==a+1&&(i=!1),n-=r;0==n&&a>0&&t==a+1&&(i?i=!1:(i=!0,--t)),n<0&&(n+=r,--t);var p=t,y=n+1,h=f-1,v=I.getTerm(b,3),g=I.toGanZhi(b-4),D=new Date(b,1,v).getTime();new Date(b,h,e).getTime()<D&&(g=I.toGanZhi(b-5));var M=I.getTerm(b,2*f-1),_=I.getTerm(b,2*f),m=I.toGanZhi(12*(b-1900)+f+11);e>=M&&(m=I.toGanZhi(12*(b-1900)+f+12));var x=!1,T="";M==e&&(x=!0,T=I.lunarTerm[2*f-2]),_==e&&(x=!0,T=I.lunarTerm[2*f-1]);var j=Date.UTC(b,h,1,0,0,0,0)/864e5+25567+10,S=I.toGanZhi(j+e-1);return{lYear:l,lMonth:p,lDay:y,animal:I.getAnimal(l),yearCn:I.toChinaYear(l),monthCn:(i&&a===p?"闰":"")+I.toChinaMonth(p),dayCn:I.toChinaDay(y),cYear:b,cMonth:f,cDay:e,gzYear:g,gzMonth:m,gzDay:S,isToday:u,isLeap:i,nWeek:s,ncWeek:"星期"+o,isTerm:x,term:T}},lunar2solar:function(b,f,e,c){var t=I.leapMonth(b);I.leapDays(b);if(c&&t!=f)return-1;if(2100==b&&12==f&&e>1||1900==b&&1==f&&e<31)return-1;var a=I.monthDays(b,f);if(b<1900||b>2100||e>a)return-1;for(var r=0,n=1900;n<b;n++)r+=I.lYearDays(n);for(var d=0,u=!1,n=1;n<f;n++)d=I.leapMonth(b),u||d<=n&&d>0&&(r+=I.leapDays(b),u=!0),r+=I.monthDays(b,n);c&&(r+=a);var s=Date.UTC(1900,1,30,0,0,0),o=new Date(864e5*(r+e-31)+s),l=o.getUTCFullYear(),i=o.getUTCMonth()+1,p=o.getUTCDate();return I.solar2lunar(l,i,p)}};f.default=I,b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=[19416,19168,42352,21717,53856,55632,91476,22176,39632,21970,19168,42422,42192,53840,119381,46400,54944,44450,38320,84343,18800,42160,46261,27216,27968,109396,11104,38256,21234,18800,25958,54432,59984,28309,23248,11104,100067,37600,116951,51536,54432,120998,46416,22176,107956,9680,37584,53938,43344,46423,27808,46416,86869,19872,42416,83315,21168,43432,59728,27296,44710,43856,19296,43748,42352,21088,62051,55632,23383,22176,38608,19925,19152,42192,54484,53840,54616,46400,46752,103846,38320,18864,43380,42160,45690,27216,27968,44870,43872,38256,19189,18800,25776,29859,59984,27480,23232,43872,38613,37600,51552,55636,54432,55888,30034,22176,43959,9680,37584,51893,43344,46240,47780,44368,21977,19360,42416,86390,21168,43312,31060,27296,44368,23378,19296,42726,42208,53856,60005,54576,23200,30371,38608,19195,19152,42192,118966,53840,54560,56645,46496,22224,21938,18864,42359,42160,43600,111189,27936,44448,84835,37744,18936,18800,25776,92326,59984,27424,108228,43744,37600,53987,51552,54615,54432,55888,23893,22176,42704,21972,21200,43448,43344,46240,46758,44368,21920,43940,42416,21168,45683,26928,29495,27296,44368,84821,19296,42352,21732,53600,59752,54560,55968,92838,22224,19168,43476,42192,53584,62034,54560],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=[31,28,31,30,31,30,31,31,30,31,30,31],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["小寒","大寒","立春","雨水","惊蛰","春分","清明","谷雨","立夏","小满","芒种","夏至","小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c3598082c95f8c965cc920f","97bd0b06bdb0722c965ce1cfcc920f","b027097bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c359801ec95f8c965cc920f","97bd0b06bdb0722c965ce1cfcc920f","b027097bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c359801ec95f8c965cc920f","97bd0b06bdb0722c965ce1cfcc920f","b027097bd097c36b0b6fc9274c91aa","9778397bd19801ec9210c965cc920e","97b6b97bd19801ec95f8c965cc920f","97bd09801d98082c95f8e1cfcc920f","97bd097bd097c36b0b6fc9210c8dc2","9778397bd197c36c9210c9274c91aa","97b6b97bd19801ec95f8c965cc920e","97bd09801d98082c95f8e1cfcc920f","97bd097bd097c36b0b6fc9210c8dc2","9778397bd097c36c9210c9274c91aa","97b6b97bd19801ec95f8c965cc920e","97bcf97c3598082c95f8e1cfcc920f","97bd097bd097c36b0b6fc9210c8dc2","9778397bd097c36c9210c9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c3598082c95f8c965cc920f","97bd097bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c3598082c95f8c965cc920f","97bd097bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c359801ec95f8c965cc920f","97bd097bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c359801ec95f8c965cc920f","97bd097bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf97c359801ec95f8c965cc920f","97bd097bd07f595b0b6fc920fb0722","9778397bd097c36b0b6fc9210c8dc2","9778397bd19801ec9210c9274c920e","97b6b97bd19801ec95f8c965cc920f","97bd07f5307f595b0b0bc920fb0722","7f0e397bd097c36b0b6fc9210c8dc2","9778397bd097c36c9210c9274c920e","97b6b97bd19801ec95f8c965cc920f","97bd07f5307f595b0b0bc920fb0722","7f0e397bd097c36b0b6fc9210c8dc2","9778397bd097c36c9210c9274c91aa","97b6b97bd19801ec9210c965cc920e","97bd07f1487f595b0b0bc920fb0722","7f0e397bd097c36b0b6fc9210c8dc2","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf7f1487f595b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf7f1487f595b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf7f1487f531b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c965cc920e","97bcf7f1487f531b0b0bb0b6fb0722","7f0e397bd07f595b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b97bd19801ec9210c9274c920e","97bcf7f0e47f531b0b0bb0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","9778397bd097c36b0b6fc9210c91aa","97b6b97bd197c36c9210c9274c920e","97bcf7f0e47f531b0b0bb0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","9778397bd097c36b0b6fc9210c8dc2","9778397bd097c36c9210c9274c920e","97b6b7f0e47f531b0723b0b6fb0722","7f0e37f5307f595b0b0bc920fb0722","7f0e397bd097c36b0b6fc9210c8dc2","9778397bd097c36b0b70c9274c91aa","97b6b7f0e47f531b0723b0b6fb0721","7f0e37f1487f595b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc9210c8dc2","9778397bd097c36b0b6fc9274c91aa","97b6b7f0e47f531b0723b0b6fb0721","7f0e27f1487f595b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","9778397bd097c36b0b6fc9274c91aa","97b6b7f0e47f531b0723b0787b0721","7f0e27f0e47f531b0b0bb0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","9778397bd097c36b0b6fc9210c91aa","97b6b7f0e47f149b0723b0787b0721","7f0e27f0e47f531b0723b0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","9778397bd097c36b0b6fc9210c8dc2","977837f0e37f149b0723b0787b0721","7f07e7f0e47f531b0723b0b6fb0722","7f0e37f5307f595b0b0bc920fb0722","7f0e397bd097c35b0b6fc9210c8dc2","977837f0e37f14998082b0787b0721","7f07e7f0e47f531b0723b0b6fb0721","7f0e37f1487f595b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc9210c8dc2","977837f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","977837f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e397bd097c35b0b6fc920fb0722","977837f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","977837f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","977837f0e37f14998082b0787b06bd","7f07e7f0e47f149b0723b0787b0721","7f0e27f0e47f531b0b0bb0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","977837f0e37f14998082b0723b06bd","7f07e7f0e37f149b0723b0787b0721","7f0e27f0e47f531b0723b0b6fb0722","7f0e397bd07f595b0b0bc920fb0722","977837f0e37f14898082b0723b02d5","7ec967f0e37f14998082b0787b0721","7f07e7f0e47f531b0723b0b6fb0722","7f0e37f1487f595b0b0bb0b6fb0722","7f0e37f0e37f14898082b0723b02d5","7ec967f0e37f14998082b0787b0721","7f07e7f0e47f531b0723b0b6fb0722","7f0e37f1487f531b0b0bb0b6fb0722","7f0e37f0e37f14898082b0723b02d5","7ec967f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e37f1487f531b0b0bb0b6fb0722","7f0e37f0e37f14898082b072297c35","7ec967f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e37f0e37f14898082b072297c35","7ec967f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e37f0e366aa89801eb072297c35","7ec967f0e37f14998082b0787b06bd","7f07e7f0e47f149b0723b0787b0721","7f0e27f1487f531b0b0bb0b6fb0722","7f0e37f0e366aa89801eb072297c35","7ec967f0e37f14998082b0723b06bd","7f07e7f0e47f149b0723b0787b0721","7f0e27f0e47f531b0723b0b6fb0722","7f0e37f0e366aa89801eb072297c35","7ec967f0e37f14998082b0723b06bd","7f07e7f0e37f14998083b0787b0721","7f0e27f0e47f531b0723b0b6fb0722","7f0e37f0e366aa89801eb072297c35","7ec967f0e37f14898082b0723b02d5","7f07e7f0e37f14998082b0787b0721","7f07e7f0e47f531b0723b0b6fb0722","7f0e36665b66aa89801e9808297c35","665f67f0e37f14898082b0723b02d5","7ec967f0e37f14998082b0787b0721","7f07e7f0e47f531b0723b0b6fb0722","7f0e36665b66a449801e9808297c35","665f67f0e37f14898082b0723b02d5","7ec967f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e36665b66a449801e9808297c35","665f67f0e37f14898082b072297c35","7ec967f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e26665b66a449801e9808297c35","665f67f0e37f1489801eb072297c35","7ec967f0e37f14998082b0787b06bd","7f07e7f0e47f531b0723b0b6fb0721","7f0e27f1487f531b0b0bb0b6fb0722"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["日","一","二","三","四","五","六","七","八","九","十"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["初","十","廿","卅"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["正","二","三","四","五","六","七","八","九","十","冬","腊"],b.exports=f.default},function(b,f,e){"use strict";Object.defineProperty(f,"__esModule",{value:!0}),f.default=["零","一","二","三","四","五","六","七","八","九","十"],b.exports=f.default}])});
+</script>
+<script>
+"use strict";
+
+/* 离线客户端：整页存成 file:// 打开时用它拼 URL */
+var BASE = (typeof window.MOINK_BASE === "string" && window.MOINK_BASE) ? window.MOINK_BASE : "";
+function api(p){ return BASE + p; }
+
+/* ==================================================================
+   【FROZEN】图像算法（eink-warm 已验证基线，锁定不改）
+   ================================================================== */
+var PANEL = { id: 0, name: "A0", w: 768, h: 552 };
+/* R1.1.2（FB-013）：设备帧几何由「屏幕 + A1 驱动模式」共同决定——
+   A0 / A1(默认 768×552 顺序) = 768×552；A1(原生 800×600 对照档) = 800×600。
+   编辑空间恒为设备帧顺时针转 90°（EW x EH = h x w），见 applyPanelGeom()。 */
+var A1MODE = 1;        /* A1 驱动模式：1 = 768×552 顺序（默认正解）/ 2 = 方案A 原生800×600 */
+var A1MODE_MAX = 2;
+/* 设备帧格式契约版本（/api/info.api）三态：0 = 未连设备 / 能力未知（本地离线打开
+   页面时 fetch 失败），1 = 旧固件（发不了 800x600 帧），2 = fw R1.1.0 及以后。
+   FB-011（R1.1.1）：未连设备时按「可用」乐观显示（离线预览是本项目主力工作流），
+   连上设备后一律以真实 api 严格收紧。 */
+var DEV_API = 0;
+function apiAtLeast2(){ return DEV_API === 0 || DEV_API >= 2; }
+var EW = 552, EH = 768;
+/* 屏幕 + A1 模式 -> 设备帧几何。 */
+function panelGeomOf(panelId, a1Mode){
+  if (panelId === 1 && apiAtLeast2() && +a1Mode === 2) return { w: 800, h: 600 };
+  return { w: 768, h: 552 };
+}
+/* 应用「屏幕 + A1 模式」：切换 PANEL 与编辑空间（R2.4.0：文字工程下线，无需坐标迁移）。 */
+function applyPanelGeom(panelId, a1Mode){
+  var g = panelGeomOf(panelId, a1Mode);
+  if (PANEL.w === g.w && PANEL.h === g.h){ PANEL.id = +panelId; return false; }
+  PANEL.id = +panelId; PANEL.w = g.w; PANEL.h = g.h;
+  EW = g.h; EH = g.w;
+  return true;
+}
+
+var PAL = [[0,0,0], [255,255,255], [255,255,0], [255,0,0]];   /* 0K 1W 2黄 3红 */
+var C_K = 0, C_W = 1, C_Y = 2, C_R = 3;
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function mod(a,n){ return ((a%n)+n)%n; }
+function luma(r,g,b){ return r*0.2126+g*0.7152+b*0.0722; }
+function s2l(v){ v=clamp(v,0,255)/255; return 255*(v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)); }
+function l2s(v){ v=clamp(v,0,255)/255; return 255*(v<=0.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-0.055); }
+var S2L_LUT=(function(){ var t=new Float64Array(256); for(var i=0;i<256;i++)t[i]=s2l(i); return t; })();
+var PAL_LIN = PAL.map(function(p){ return p.map(s2l); });
+
+/* ==================================================================
+   std 标准档（FB-002 Stage A 定稿，基线 B2，2026-09-22）
+   分通道 decode γ=1.75 + 黄 (255,230,0) / 红 (230,0,0) 目标色（FB-016：原 220 在屏上出现杂点，调整为 230 以消除杂点）。
+   参数为真机定稿值，写死不可调（samples/FB-002/校准表-StageA-final.md）；
+   check_algo B2：quantize 的 std 注入块剥离后须与 M7 冻结版逐字一致。
+   ================================================================== */
+var STD_LUT = (function(){
+  var lut = [];
+  for (var c = 0; c < 3; c++){
+    var t = new Float64Array(256);
+    for (var i = 0; i < 256; i++) t[i] = 255 * Math.pow(i / 255, 1.75);
+    lut.push(t);
+  }
+  return lut;
+})();
+var STD_PAL = [
+  [0, 0, 0],
+  [255, 255, 255],
+  [255, STD_LUT[1][230], 0],
+  [STD_LUT[0][230], 0, 0]
+];
+
+var KERN = {
+  fs:     [[1,0,7/16],[-1,1,3/16],[0,1,5/16],[1,1,1/16]],
+  atkinson:[[1,0,1/8],[2,0,1/8],[-1,1,1/8],[0,1,1/8],[1,1,1/8],[0,2,1/8]],
+  burkes: [[1,0,8/32],[2,0,4/32],[-2,1,2/32],[-1,1,4/32],[0,1,8/32],[1,1,4/32],[2,1,2/32]],
+  sierra: [[1,0,2/4],[-1,1,1/4],[0,1,1/4]],
+  stucki: [[1,0,8/42],[2,0,4/42],[-2,1,2/42],[-1,1,4/42],[0,1,8/42],[1,1,4/42],[2,1,2/42],
+           [-2,2,1/42],[-1,2,2/42],[0,2,4/42],[1,2,2/42],[2,2,1/42]],
+  jarvis: [[1,0,7/48],[2,0,5/48],[-2,1,3/48],[-1,1,5/48],[0,1,7/48],[1,1,5/48],[2,1,3/48],
+           [-2,2,1/48],[-1,2,3/48],[0,2,5/48],[1,2,3/48],[2,2,1/48]],
+  sierra3:[[1,0,5/32],[2,0,3/32],[-2,1,2/32],[-1,1,4/32],[0,1,5/32],[1,1,4/32],[2,1,2/32],
+           [-1,2,2/32],[0,2,3/32],[1,2,2/32]],
+  sierra2:[[1,0,4/16],[2,0,3/16],[-2,1,1/16],[-1,1,2/16],[0,1,3/16],[1,1,2/16],[2,1,1/16]]
+};
+var BAYER8 = [ 0,32, 8,40, 2,34,10,42, 48,16,56,24,50,18,58,26,
+              12,44, 4,36,14,46, 6,38, 60,28,52,20,62,30,54,22,
+               3,35,11,43, 1,33, 9,41, 51,19,59,27,49,17,57,25,
+              15,47, 7,39,13,45, 5,37, 63,31,55,23,61,29,53,21];
+
+var WARM_SAT_K = 0.75;
+var DEF = {
+  brightness: 0, contrast: 0, gamma: 1.00, saturation: 1.00,
+  warmBoost: 0.60,
+  autoLevels: 1, sharpen: 0.30,
+  dither: "fs", ditherStrength: 0.85, space: "std",
+  contentTab: "polaroid",
+  webUrls: "", webProxy: true,
+  /* R2.4.0：轮播画质增强（与拍照页同一套 warmMap + quantize 管线） */
+  carProc: { on: true, brightness: 0, contrast: 0, gamma: 1.00,
+             saturation: 1.00, warmBoost: 0.60, autoLevels: 1, sharpen: 0.30,
+             dither: "fs", ditherStrength: 0.85, space: "std" },
+  /* 创意图文 3 个自定义颜色槽 */
+  paintCustom: ["#b00000", "#1257a8", "#d4a800"],
+  /* 全局日历（页面层叠加，烙进画面） */
+  gcalOn: false, gcalDate: true, gcalTime: true, gcalLunar: true, gcalFest: true, gcalYiJi: true,
+  gcalBat: false,
+  gcalPos: "br", gcalSize: 26, gcalAlign: "left",
+  /* R2.5.9：整屏月历自定义（深色大字版式，9 项四色任选 0黑/1白/2黄/3红，
+     保存时同步写入开发板 NVS，预览与固件同款映射） */
+  calCbg: 0, calCmon: 3, calCday: 2, calClun: 1,
+  calCgrid: 1, calChol: 3, calCtoday: 1, calCyi: 2, calCji: 3, calCedge: 1,
+  /* R3.1.0 天气（设备自主联网获取，页面只配开关/经纬度 + 查看状态） */
+  calWOn: true, calWLat: 39.90, calWLon: 116.40   /* R3.3.0：天气默认开 */
+};
+
+
+
+var CTRL = [
+  { id:"bright",   key:"brightness",     sc:1,   unit:"",  dec:0 },
+  { id:"contrast", key:"contrast",       sc:1,   unit:"",  dec:0 },
+  { id:"gamma",    key:"gamma",          sc:100, unit:"×", dec:2 },
+  { id:"sat",      key:"saturation",     sc:100, unit:"%", dec:0 },
+  { id:"boost",    key:"warmBoost",      sc:100, unit:"%", dec:0 },
+  { id:"sharp",    key:"sharpen",        sc:100, unit:"%", dec:0 },
+  { id:"dstr",     key:"ditherStrength", sc:100, unit:"%", dec:0 }
+];
+
+function fmtCtrl(c, v){
+  /* R1.0.20：纯数值显示（不带 °/%/× 单位）；百分比类 cfg 存 0~1，显示乘 100 */
+  var d = (c.unit === "%") ? v * 100 : v;
+  var s = c.dec ? d.toFixed(c.dec) : String(Math.round(d));
+  if (c.key === "brightness" || c.key === "contrast") s = (d > 0 ? "+" : "") + s;
+  return s;
+}
+var FONTS = [
+  { css:"-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif", w:600 },
+  { css:"'Songti SC','SimSun','Noto Serif CJK SC','Source Han Serif SC',serif",        w:600 },
+  { css:"'Kaiti SC','KaiTi','STKaiti','SimKai',serif",                                 w:600 },
+  { css:"ui-monospace,Menlo,Consolas,'Courier New',monospace",                         w:500 }
+];
+
+function rgb2hsl(r,g,b){
+  var mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)*0.5, d = mx-mn, s, h;
+  var den = (l > 0.5) ? (2-mx-mn) : (mx+mn);
+  s = (d > 1e-12) ? d/Math.max(den,1e-12) : 0;
+  s = clamp(s,0,1);
+  if (d > 1e-12){
+    var rc = (mx-r)/d, gc = (mx-g)/d, bc = (mx-b)/d, hh;
+    if (mx === r) hh = bc-gc; else if (mx === g) hh = 2+rc-bc; else hh = 4+gc-rc;
+    h = mod(hh/6, 1);
+  } else h = 0;
+  return [h,s,l];
+}
+function hue2rgb(p,q,t){
+  t = mod(t,1);
+  if (t < 1/6) return p+(q-p)*6*t;
+  if (t < 0.5) return q;
+  if (t < 2/3) return p+(q-p)*(2/3-t)*6;
+  return p;
+}
+function hsl2rgb(h,s,l){
+  var q = (l < 0.5) ? l*(1+s) : l+s-l*s, p = 2*l-q;
+  return [hue2rgb(p,q,h+1/3), hue2rgb(p,q,h), hue2rgb(p,q,h-1/3)];
+}
+function warmAffinity(hd){
+  var t_hi = clamp((hd-300)/50, 0, 1);
+  var t_lo = clamp((hd-60)/50, 0, 1);
+  if (hd > 300) return t_hi*t_hi*(3-2*t_hi);
+  if (hd < 110) return 1 - t_lo*t_lo*(3-2*t_lo);
+  return 0;
+}
+
+function autoLevels(buf, n, clipv){
+  var hist = new Float64Array(256), i, L;
+  for (i = 0; i < n; i++){
+    L = luma(buf[i*3], buf[i*3+1], buf[i*3+2]);
+    hist[clamp(Math.floor(L+0.5),0,255)]++;
+  }
+  var target = clipv*n, c = 0, lo = 0, hi = 255;
+  for (i = 0; i < 256; i++){ c += hist[i]; if (c >= target){ lo = i; break; } }
+  c = 0;
+  for (i = 0; i < 256; i++){ c += hist[i]; if (c >= (1-clipv)*n){ hi = i; break; } }
+  if (hi-lo < 8) return;
+  var scale = (246-18)/(hi-lo);
+  for (i = 0; i < n*3; i++) buf[i] = (buf[i]-lo)*scale + 18;
+}
+
+function blur3(src, w, h){
+  var tmp = new Float64Array(w*h*3), out = new Float64Array(w*h*3);
+  var x, y, c, o, xm, xp, ym, yp;
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){
+    xm = (x-1 < 0) ? 0 : x-1; xp = (x+1 >= w) ? w-1 : x+1;
+    o = (y*w+x)*3;
+    for (c = 0; c < 3; c++)
+      tmp[o+c] = src[(y*w+xm)*3+c] + 2*src[(y*w+x)*3+c] + src[(y*w+xp)*3+c];
+  }
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){
+    ym = (y-1 < 0) ? 0 : y-1; yp = (y+1 >= h) ? h-1 : y+1;
+    o = (y*w+x)*3;
+    for (c = 0; c < 3; c++)
+      out[o+c] = (tmp[(ym*w+x)*3+c] + 2*tmp[(y*w+x)*3+c] + tmp[(yp*w+x)*3+c])*0.0625;
+  }
+  return out;
+}
+
+/* R2.4.0：风格四选一下线，唯一管线 = 自然暖调定版参数（冷暖微调不再暴露滑杆） */
+var WARM_SAT_K = 0.75;
+var WM_C = { center:30, pull:0.12, pullCap:18, coolPull:0.25, coolCap:60, coolDesat:0.25 };
+function warmMap(buf, w, h, cfg){
+  var n = w*h, i, v;
+  var out = new Float64Array(n*3);
+  for (i = 0; i < n*3; i++){
+    v = buf[i];
+    if (cfg.brightness) v += cfg.brightness;
+    if (cfg.contrast)   v = (v-128)*(1+cfg.contrast/100) + 128;
+    if (cfg.gamma !== 1) v = 255*Math.pow(clamp(v,0,255)/255, cfg.gamma);
+    buf[i] = clamp(v,0,255);
+  }
+  if (cfg.autoLevels){
+    autoLevels(buf, n, 0.005);
+    for (i = 0; i < n*3; i++) buf[i] = clamp(buf[i],0,255);
+  }
+  if (cfg.sharpen > 0){
+    var bl = blur3(buf, w, h);
+    for (i = 0; i < n*3; i++) buf[i] = clamp(buf[i] + cfg.sharpen*(buf[i]-bl[i]), 0, 255);
+  }
+  /* 自然暖调映射：暖色区提饱和往红黄聚，冷色区去饱和保持黑白干净 */
+  for (i = 0; i < n; i++){
+    var hsl = rgb2hsl(buf[i*3]/255, buf[i*3+1]/255, buf[i*3+2]/255);
+    var hd = hsl[0]*360, s = hsl[1], l = hsl[2];
+    var wa = warmAffinity(hd);
+    var g = clamp(cfg.warmBoost*wa, 0, 1);
+    var s2 = Math.pow(s, 1 - WARM_SAT_K*g);
+    s2 = s2 * (1 - clamp(WM_C.coolDesat*(1-wa), 0, 1));
+    s2 = clamp(s2 * cfg.saturation, 0, 1);
+    var drift = -WM_C.coolPull*(1-wa)*(hd-60);
+    drift = clamp(drift, -WM_C.coolCap, 0);
+    var d2 = mod(WM_C.center - hd + 540, 360) - 180;
+    var pull = clamp(WM_C.pull*d2, -WM_C.pullCap, WM_C.pullCap);
+    var h2 = mod(hd + drift + wa*pull, 360);
+    var fin = hsl2rgb(h2/360, s2, l);
+    out[i*3]   = clamp(fin[0]*255, 0, 255);
+    out[i*3+1] = clamp(fin[1]*255, 0, 255);
+    out[i*3+2] = clamp(fin[2]*255, 0, 255);
+  }
+  return out;
+}
+
+
+function quantize(mapped, w, h, cfg){
+  var n = w*h, i;
+  var out = new Uint8Array(n);
+  var flat = new Float64Array(mapped);
+  var mode = cfg.dither, strength = cfg.ditherStrength;
+  var lin = (cfg.space === "linear");
+  var pal = lin ? PAL_LIN : PAL;
+  var CDEC = null;
+  if (cfg.space === "std"){ CDEC = STD_LUT; pal = STD_PAL; }
+  if (CDEC){
+    for (i = 0; i < n*3; i++){
+      var v = clamp(flat[i], 0, 255);
+      flat[i] = CDEC[i % 3][(v + 0.5) | 0];
+    }
+  } else if (lin){
+    for (i = 0; i < n*3; i++){
+      var v = clamp(flat[i], 0, 255);
+      flat[i] = S2L_LUT[(v + 0.5) | 0];
+    }
+  }
+  function nearest(o){
+    var r = flat[o], g = flat[o+1], b = flat[o+2], bi = 0, bd = Infinity;
+    var ds = [0,0,0,0];
+    for (var kk = 0; kk < 4; kk++){
+      var p = pal[kk], dr = r-p[0], dg = g-p[1], db = b-p[2];
+      var d = dr*dr + dg*dg + db*db;
+      ds[kk] = d;
+      if (d < bd){ bd = d; bi = kk; }
+    }
+    /* R2.4.0：四色等距平局裁决（参考 3.98Inch-EPD 项目）——色相明确指向彩墨时
+       优先黄/红/白，中性色仍归黑；否则大片红黄会随机吸成黑灰，色阶发闷 */
+    var tie = 260;
+    if (bi === 0){
+      if (ds[2] <= bd + tie && g > 150 && b < 160 && (r + g) > 160) bi = 2;
+      else if (ds[3] <= bd + tie && r > 150 && g < 160 && b < 160) bi = 3;
+      else if (ds[1] <= bd + tie && r > 160 && g > 160 && b > 160) bi = 1;
+    }
+    return bi;
+  }
+  if (mode === "none"){
+    for (i = 0; i < n; i++) out[i] = nearest(i*3);
+    return out;
+  }
+  if (mode === "bayer"){
+    var amp = strength*128;
+    for (var y = 0; y < h; y++){
+      var rowb = (y&7)*8;
+      for (var x = 0; x < w; x++){
+        var o = (y*w+x)*3;
+        var off = (BAYER8[rowb+(x&7)]/64 - 0.5)*amp;
+        flat[o]   = clamp(flat[o]+off,0,255);
+        flat[o+1] = clamp(flat[o+1]+off,0,255);
+        flat[o+2] = clamp(flat[o+2]+off,0,255);
+        out[y*w+x] = nearest(o);
+      }
+    }
+    return out;
+  }
+  var kernel = KERN[mode] || KERN.fs;
+  for (var yy = 0; yy < h; yy++){
+    var ltr = (yy%2 === 0), base = yy*w*3;
+    for (var ii = 0; ii < w; ii++){
+      var xx = ltr ? ii : (w-1-ii);
+      var oo = base + xx*3;
+      var k = nearest(oo);
+      out[yy*w+xx] = k;
+      if (strength <= 0) continue;
+      var pp = pal[k];
+      var er = (flat[oo]-pp[0])*strength, eg = (flat[oo+1]-pp[1])*strength,
+          eb = (flat[oo+2]-pp[2])*strength;
+      for (var m = 0; m < kernel.length; m++){
+        var nx = xx + (ltr ? kernel[m][0] : -kernel[m][0]), ny = yy + kernel[m][1];
+        if (nx >= 0 && nx < w && ny < h){
+          var no = (ny*w+nx)*3, wg = kernel[m][2];
+          flat[no] += er*wg; flat[no+1] += eg*wg; flat[no+2] += eb*wg;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/* ==================================================================
+   渲染与打包（与固件帧契约一致）
+   ================================================================== */
+function isCJK(ch){
+  var c = ch.charCodeAt(0);
+  return (c >= 0x2E80 && c <= 0x9FFF) || (c >= 0x3000 && c <= 0x303F) ||
+         (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFFEF);
+}
+function wrapText(ctx, text, maxW){
+  var out = [];
+  var paras = String(text).split(/\r?\n/);
+  for (var p = 0; p < paras.length; p++){
+    var s = paras[p];
+    if (!s.length){ out.push(""); continue; }
+    var line = "";
+    for (var i = 0; i < s.length; i++){
+      var ch = s.charAt(i);
+      var test = line + ch;
+      if (line.length && ctx.measureText(test).width > maxW){
+        var sp = -1;
+        if (!isCJK(ch)){
+          for (var k = line.length - 1; k > 0 && (line.length - k) < 16; k--){
+            if (line.charAt(k) === " "){ sp = k; break; }
+          }
+        }
+        if (sp > 0){ out.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; }
+        else { out.push(line); line = ch; }
+      } else { line = test; }
+    }
+    if (line.length) out.push(line);
+  }
+  return out;
+}
+function toBuf(canvas){
+  var w = canvas.width, h = canvas.height;
+  var d = canvas.getContext("2d").getImageData(0,0,w,h).data;
+  var n = w*h, buf = new Float64Array(n*3);
+  for (var i = 0; i < n; i++){
+    buf[i*3] = d[i*4]; buf[i*3+1] = d[i*4+1]; buf[i*3+2] = d[i*4+2];
+  }
+  return buf;
+}
+/* 文字不参与风格化：图像层单独走 warmMap + quantize（抖动/色调只作用于图像），
+   文字以纯调色板色最后叠加，读回时就近吸附调色板（文字边缘干净、无抖动）。 */
+function snapIdx(r, g, b){
+  var best = 0, bd = Infinity;
+  for (var i = 0; i < PAL.length; i++){
+    var p = PAL[i];
+    var dr = r - p[0], dg = g - p[1], db = b - p[2];
+    var d = dr*dr + dg*dg + db*db;
+    if (d < bd){ bd = d; best = i; }
+  }
+  return best;
+}
+/* R2.5.0：裁剪/旋转/移动系统整体下线 —— 固定「居中裁切」：等比放大铺满后
+   中心取景，与导入图片后的默认展示一致。 */
+function getCropCanvas(cw, ch){
+  var cv = document.createElement("canvas");
+  cv.width = cw; cv.height = ch;
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch);
+  if (img && img.naturalWidth && img.naturalHeight){
+    var iw = img.naturalWidth, ih = img.naturalHeight;
+    var sc = Math.max(cw / iw, ch / ih);          /* cover：铺满为准 */
+    var sw = cw / sc, sh = ch / sc;
+    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, cw, ch);
+  }
+  return cv;
+}
+/* 底图（L0+L1，无文字）：白底 + 留白 + 风格化图像层。
+   R1.0.15 拖动实时重绘：底图量化只在手势开始做一次（renderBase 缓存 ImageData），
+   文字每帧矢量重画 —— 画布是唯一视觉源，拖动中每帧即最终合成效果。 */
+/* 底图：白底 + 风格化图像层（R2.4.0：留白下线，图像铺满全屏） */
+function drawBase(ctx, cw, ch){
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch);
+  if (img){
+    var cc = getCropCanvas(cw, ch);
+    if (cc && cc.width && cc.height){
+      var idx0 = quantize(warmMap(toBuf(cc), cw, ch, cfg), cw, ch, cfg);
+      var im = ctx.createImageData(cw, ch), dd = im.data;
+      for (var i = 0; i < cw*ch; i++){
+        var p = PAL[idx0[i]];
+        dd[i*4] = p[0]; dd[i*4+1] = p[1]; dd[i*4+2] = p[2]; dd[i*4+3] = 255;
+      }
+      ctx.putImageData(im, 0, 0);
+    }
+  }
+}
+
+function renderComposite(cw, ch){
+  var cv = document.createElement("canvas");
+  cv.width = cw; cv.height = ch;
+  var ctx = cv.getContext("2d", { willReadFrequently: true });
+  drawBase(ctx, cw, ch);
+  applyGlobalCalendar(ctx, cw, ch);                /* R2.2.0 ⑥：全局日历叠加（所见即所得） */
+  var d = ctx.getImageData(0, 0, cw, ch).data;
+  var idx = new Uint8Array(cw * ch);
+  for (var i2 = 0; i2 < cw*ch; i2++){
+    idx[i2] = snapIdx(d[i2*4], d[i2*4+1], d[i2*4+2]);
+  }
+  return idx;
+}
+function renderTo(cv, cw, ch){
+  var idx = renderComposite(cw, ch);
+  cv.width = cw; cv.height = ch;
+  var ctx = cv.getContext("2d");
+  var im = ctx.createImageData(cw, ch), dd = im.data;
+  for (var i = 0; i < cw*ch; i++){
+    var p = PAL[idx[i]];
+    dd[i*4] = p[0]; dd[i*4+1] = p[1]; dd[i*4+2] = p[2]; dd[i*4+3] = 255;
+  }
+  ctx.putImageData(im, 0, 0);
+  return idx;
+}
+/* 竖屏桥接：编辑空间(552x768 或 600x800)顺时针转 90° → 设备帧(768x552 或 800x600)。
+   方向上机用非对称测试图核对；若相反，把 (W-1-y) 换成 y、x*W 换成 (H-1-x) 即逆时针。 */
+function rotateCW(idx, w, h){
+  var W = h, out = new Uint8Array(w*h);
+  for (var y = 0; y < h; y++){
+    for (var x = 0; x < w; x++){
+      out[x*W + (W-1-y)] = idx[y*w + x];
+    }
+  }
+  return out;
+}
+function packIdx(idx){
+  var W = PANEL.w, H = PANEL.h, RB = W >> 2;
+  var out = new Uint8Array(RB*H);
+  for (var r = 0; r < H; r++){
+    var ro = (H - 1 - r) * W, bo = r * RB;
+    for (var xb = 0; xb < RB; xb++){
+      var xa = W - 4 - (xb << 2);
+      out[bo + xb] = (idx[ro+xa+3] << 6) | (idx[ro+xa+2] << 4) |
+                     (idx[ro+xa+1] << 2) | idx[ro+xa];
+    }
+  }
+  return out;
+}
+function packFull(){
+  return packIdx(rotateCW(renderComposite(EW, EH), EW, EH));
+}
+
+/* ==================================================================
+   帧头（16 字节，大端）+ CRC16，与固件 frame.c 一致
+   ================================================================== */
+function crc16(data){
+  var crc = 0xFFFF;
+  for (var i = 0; i < data.length; i++){
+    crc ^= data[i] << 8;
+    for (var b = 0; b < 8; b++){
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+    }
+  }
+  return crc & 0xFFFF;
+}
+function frameWithHeader(payload){
+  var hdr = new Uint8Array(16);
+  var len = payload.length;
+  var crc = crc16(payload);
+  /* hdr[2]：1 = 768x552 载荷；2 = A1 原生 800x600 载荷（固件 api 2 起接受） */
+  hdr[0] = 0xA5; hdr[1] = 0x5A; hdr[2] = (PANEL.w === 800) ? 2 : 1; hdr[3] = PANEL.id;
+  hdr[4] = (PANEL.w >> 8) & 0xFF; hdr[5] = PANEL.w & 0xFF;
+  hdr[6] = (PANEL.h >> 8) & 0xFF; hdr[7] = PANEL.h & 0xFF;
+  hdr[8] = (len >>> 24) & 0xFF; hdr[9] = (len >>> 16) & 0xFF;
+  hdr[10] = (len >>> 8) & 0xFF; hdr[11] = len & 0xFF;
+  hdr[12] = (crc >>> 8) & 0xFF; hdr[13] = crc & 0xFF;
+  hdr[14] = 0; hdr[15] = 0;
+  var out = new Uint8Array(16 + len);
+  out.set(hdr, 0); out.set(payload, 16);
+  return out;
+}
+
+/* R2.7.0: otaNote() removed - OTA down, wired firmware only. */
+
+/* ==================================================================
+   DOM 与状态
+   ================================================================== */
+var $ = function(id){ return document.getElementById(id); };
+var fileEl = $("file"), dmodeEl = $("dmode");
+var prevEl = $("prev"), goEl = $("go"), msgEl = $("msg");
+var barEl = $("bar"), fillEl = $("fill"), statHintEl = $("stathint");
+var dropEl = $("drop");
+/* R1.3.0 UI 打磨：上传按钮文案状态（合成中 → 上传中 xx% → 已上传 ✓ → 还原）。 */
+var GO_LABEL = goEl.textContent, goResetTmr = null;
+var stepDone = false;   /* 上传成功后最后一步打 ✓（换图/编辑/切模式/重新上传复位） */
+
+var cfg = Object.assign({}, DEF);
+var img = null;
+var previewTimer = null, previewBusy = false, previewWant = null;
+var previewOK = false;   /* 图像管线离线跑通标记：预览成功才允许上传（用户要求：先离线跑通再 OTA） */
+/* 裸页面以 file:// 打开（未注入 MOINK_BASE）= 纯本地预览：
+   渲染/裁剪可用，但 API 全部不可达——上传类操作给出明确提示而非「net」。 */
+var LOCAL_PREVIEW = (location.protocol === "file:" && !BASE);
+
+function msg(s, cls){ msgEl.textContent = s; msgEl.className = cls || ""; }
+
+var LS_KEY = "moink.cfg4";
+var LS_KEY_OLD = "einkframe.cfg4";
+/* FB-005：saveCfg 节流（前沿 + 300ms 拖尾）。滑杆拖动等高频调用不再逐次写
+   localStorage，最后一次改动保证落盘；调用点保持原样无需改动。 */
+var _saveLast = 0, _saveTmr = null;
+function _saveNow(){ try { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); _saveLast = Date.now(); } catch(e){} }
+function saveCfg(){
+  if (_saveTmr){ clearTimeout(_saveTmr); _saveTmr = null; }
+  var gap = Date.now() - _saveLast;
+  if (gap >= 300){ _saveNow(); }
+  else { _saveTmr = setTimeout(function(){ _saveTmr = null; _saveNow(); }, 300 - gap); }
+}
+function loadCfg(){
+  try {
+    var t = localStorage.getItem(LS_KEY) || localStorage.getItem(LS_KEY_OLD);
+    if (t) Object.assign(cfg, JSON.parse(t));
+  } catch(e){}
+  delete cfg.objsNote; delete cfg.lastMode; delete cfg.textBg;
+  /* 已存几何（老工程 = 竖屏 552x768）：设备信息到达后由 applyPanelGeom() 校正。 */
+  var gw = (+cfg.geomW || 552), gh = (+cfg.geomH || 768);
+  cfg.geomW = gw; cfg.geomH = gh;
+  PANEL.w = gh; PANEL.h = gw;
+  EW = gw; EH = gh;
+  /* R2.5.0：自动色阶恒开、色域恒标准（选项已下线） */
+  cfg.autoLevels = 1; cfg.space = "std";
+}
+
+
+/* ---------- 预览 ---------- */
+function preview(){
+  if (previewBusy || !previewWant) return;
+  if (!img){ previewWant = null; return; }
+  var fast = (previewWant === "fast");
+  previewWant = null;
+  stepDone = false;   /* 画面重新合成 = 屏幕内容已变，上传完成态复位 */
+  previewBusy = true;
+  try {
+    var div = fast ? 2 : 1;
+    renderTo(prevEl, Math.round(EW/div), Math.round(EH/div));
+    statHintEl.textContent = fast ? "正在生成预览…" : "";
+    previewOK = true;
+    goEl.disabled = !img || !previewOK;
+    if (!fast) msg("预览完成，可以上传了", "");
+  } catch (e){
+    previewOK = false;
+    statHintEl.textContent = "预览失败：" + e.message;
+    goEl.disabled = true;
+    if (!fast) msg("预览失败：" + e.message + "，请重试", "err");
+  }
+  previewBusy = false;
+  if (previewWant){ preview(); return; }
+  if (fast){
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(function(){ previewWant = "full"; preview(); }, 320);
+  }
+  updateSteps();
+}
+function schedulePreview(fast){
+  clearTimeout(previewTimer);
+  if (fast){ previewWant = "fast"; preview(); return; }
+  previewWant = "full";
+  previewTimer = setTimeout(preview, 130);
+}
+
+/* ---------- 呈现模式 ---------- */
+/* R1.3.0 UI 打磨 P1：未选图时预览区给空态提示。 */
+function syncPrevHint(){
+  var el = $("prevHint");
+  if (el) el.style.display = img ? "none" : "";
+}
+/* ---------- 首页内容 tab：拍立得 / 待办 / 轮播 ---------- */
+/* R3.2.0：HTML 层面真正只有 3 个功能页 —— 图文（选图调画质 + 上屏/轮播）/ 日历 / 网络。
+   todo、car 已在 HTML 里静态并入图文 pane，不再是独立 tab。 */
+var PANES = [["polaroid", "cvTabP", "panePolaroid"],
+             ["cal",      "cvTabK", "paneCal"],
+             ["web",      "cvTabW", "paneWeb"]];
+function showPane(key, silent){
+  var hit = false;
+  PANES.forEach(function(p){
+    var on = (p[0] === key);
+    hit = hit || on;
+    document.getElementById(p[2]).classList.toggle("on", on);
+    var b = document.getElementById(p[1]);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (!hit) return;
+  cfg.contentTab = key; saveCfg();
+  stepDone = false;
+  if (key === "polaroid"){ syncPrevHint(); }
+  if (key === "car"  && !silent) carRefresh();               /* 轮播列表以设备为准，进来就重读 */
+  if (key === "cal"){ drawCalPreview(); gcalPrevDraw(); }    /* R2.3.0：日历页预览 */
+  if (key === "web"){ rssLoad(); }                           /* R3.2.0：RSS 状态回显 */
+}
+PANES.forEach(function(p){
+  document.getElementById(p[1]).addEventListener("click", function(){ showPane(p[0]); });
+});
+
+/* ---------- 选图（R1.0.17：EXIF 归一 + 换图重置裁剪旋转） ---------- */
+var imgUrl = null;
+/* 读 JPEG EXIF orientation（1=已正，2~8=需摆正）；非 JPEG/解析失败返回 1。
+   只扫段头，不做完整解码。 */
+function exifOrientation(buf){
+  var d = new DataView(buf);
+  if (d.byteLength < 4 || d.getUint16(0) !== 0xFFD8) return 1;
+  var off = 2;
+  while (off + 4 < d.byteLength){
+    if (d.getUint8(off) !== 0xFF){ off++; continue; }
+    var m = d.getUint8(off + 1);
+    if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)){ off += 2; continue; }
+    if (m === 0xD9 || m === 0xDA) break;   /* EOI / SOS：后面不会有 EXIF */
+    if (m === 0xE1 && d.getUint32(off + 4) === 0x45786966){  /* APP1 "Exif" */
+      var tiff = off + 10;
+      if (tiff + 8 > d.byteLength) return 1;
+      var little = d.getUint16(tiff) === 0x4949;
+      var ifd = tiff + d.getUint32(tiff + 4, little);
+      var n = d.getUint16(ifd, little);
+      for (var i = 0; i < n; i++){
+        var e = ifd + 2 + i * 12;
+        if (d.getUint16(e, little) === 0x0112) return d.getUint16(e + 8, little);
+      }
+      return 1;
+    }
+    off += 2 + d.getUint16(off + 2);   /* 跳到下一 marker */
+  }
+  return 1;
+}
+/* 采纳图片：收编对象/URL、走渲染链（R2.5.0：固定居中裁切，无裁剪状态） */
+function adoptImg(im2, url, f){
+  if (imgUrl && imgUrl !== url) URL.revokeObjectURL(imgUrl);
+  imgUrl = url;
+  img = im2;
+  stepDone = false;   /* 新图 = 全新流程 */
+  previewOK = false;   /* 新图未预览，先锁上传 */
+  $("filerow").style.display = "flex";
+  dropEl.style.display = "none";   /* R3.3.0：选好图后收起选图大框，常驻行里点「换图」再选 */
+  $("thumb").src = im2.src;
+  msg("正在处理…", "");
+  goEl.disabled = true;   /* 预览跑通前禁止上传 */
+  schedulePreview(false);
+  syncPrevHint();
+}
+/* R3.6.0：HEIC/HEIF 兜底解码。手机（尤其 iPhone / OnePlus）拍的照片常是 HEIC，
+   Android Edge 里 <img src=blob:HEIC> 会 onerror，但 createImageBitmap(File) 能借系统
+   解码器成功。成功后画到 canvas 再转 JPEG dataURL，喂回现有 <img> 流程（下游全部复用）。
+   都不行时给明确提示，让用户把 HEIC 另存为 JPEG。 */
+function decodeFallback(f, done){
+  var isHeic = /heic|heif|jpe?g|png|webp/i.test(f.type || "") || /\.hei[cf]$/i.test(f.name || "");
+  if (typeof createImageBitmap !== "function"){ done(null, isHeic); return; }
+  createImageBitmap(f).then(function(bmp){
+    try {
+      var cv = document.createElement("canvas");
+      cv.width = bmp.width; cv.height = bmp.height;
+      cv.getContext("2d").drawImage(bmp, 0, 0);
+      if (bmp.close) bmp.close();
+      var dataUrl = cv.toDataURL("image/jpeg", 0.92);
+      var im2 = new Image();
+      im2.onload = function(){ done(im2, false); };
+      im2.onerror = function(){ done(null, true); };
+      im2.src = dataUrl;
+    } catch(e){ done(null, true); }
+  }).catch(function(){ done(null, isHeic); });
+}
+
+function loadFile(f){
+  if (!f) return;
+  if (!/^image\//.test(f.type) && !/\.hei[cf]$/i.test(f.name || "")){ msg("请选择图片文件", "err"); return; }
+  var url = URL.createObjectURL(f);
+  var im = new Image();
+  im.onload = function(){
+    /* EXIF 归一：仅 JPEG 且方向标记 2~8 时，经 canvas 重绘烤正（drawImage 在
+       from-image 内核上已按 EXIF 摆正）；其余图片零额外成本。
+       其余图片零额外成本。 */
+    if (!/^image\/jpeg$/.test(f.type)){ adoptImg(im, url, f); return; }
+    var fr = new FileReader();
+    fr.onload = function(){
+      var o = 1;
+      try { o = exifOrientation(fr.result); } catch(e){}
+      if (o < 2 || o > 8){ adoptImg(im, url, f); return; }
+      var cv = document.createElement("canvas");
+      cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      cv.getContext("2d").drawImage(im, 0, 0);
+      cv.toBlob(function(b){
+        if (!b || !/^image\//.test(b.type)){ adoptImg(im, url, f); return; }  /* 烤制失败兜底走原图 */
+        /* R1.0.22：revoke 挪到结果分支里——兜底路径还要用 url，提前吊销会让兜底图裂 */
+        var u2 = URL.createObjectURL(b);
+        var im2 = new Image();
+        im2.onload = function(){ URL.revokeObjectURL(url); adoptImg(im2, u2, f); };
+        im2.onerror = function(){ URL.revokeObjectURL(u2); adoptImg(im, url, f); };
+        im2.src = u2;
+      }, "image/jpeg", 0.95);
+    };
+    fr.onerror = function(){ adoptImg(im, url, f); };
+    fr.readAsArrayBuffer(f);
+  };
+  im.onerror = function(){
+    /* R3.6.0：HEIC 等 <img> 解不了的格式，走 createImageBitmap 兜底。 */
+    URL.revokeObjectURL(url);
+    decodeFallback(f, function(im2, failed){
+      if (im2){
+        var u = im2.src;
+        adoptImg(im2, u, f);
+      } else {
+        msg(failed
+          ? "这张图片浏览器解不了：HEIC 请先在系统相册里「另存为 JPEG / 导出为 JPG」，截图和 JPG/PNG 可直接用"
+          : "图片解码失败，换一张试试", "err");
+      }
+    });
+  };
+  im.src = url;
+}
+dropEl.addEventListener("click", function(){ fileEl.click(); });
+dropEl.addEventListener("keydown", function(e){   /* R1.3.0 P1：键盘可达（Enter/空格） */
+  if (e.key === "Enter" || e.key === " " || e.key === "Spacebar"){ e.preventDefault(); fileEl.click(); }
+});
+$("refile").addEventListener("click", function(e){ e.stopPropagation(); fileEl.click(); });
+fileEl.addEventListener("change", function(){ loadFile(fileEl.files[0]); });
+["dragenter","dragover"].forEach(function(ev){
+  document.addEventListener(ev, function(e){ e.preventDefault(); });
+});
+document.addEventListener("drop", function(e){
+  e.preventDefault();
+  if (e.dataTransfer && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+document.addEventListener("paste", function(e){
+  var items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (var i = 0; i < items.length; i++){
+    if (items[i].type.indexOf("image") === 0){
+      loadFile(items[i].getAsFile()); return;
+    }
+  }
+});
+
+/* ---------- 画面设置接线（R2.4.0：风格四选一下线，滑块少而准） ---------- */
+function setCtrlVal(c, val){
+  var el = $(c.id);
+  el.value = Math.round(val*c.sc);
+  var out = $("o-" + c.id);
+  if (out) out.textContent = fmtCtrl(c, +el.value / c.sc);
+  cfg[c.key] = +el.value / c.sc;
+}
+/* 动态生成滑块 */
+(function(){
+  var box = $("ctrls");
+  CTRL.forEach(function(c){
+    var d = document.createElement("div");
+    d.className = "slider";
+    var lab = document.createElement("label");
+    lab.htmlFor = c.id;
+    lab.textContent = ({brightness:"亮度",contrast:"对比度",gamma:"伽马",saturation:"饱和度",
+                        warmBoost:"色彩强度",sharpen:"锐化",ditherStrength:"抖动强度"})[c.key] || c.key;
+    var in_ = document.createElement("input");
+    in_.type = "range"; in_.id = c.id;
+    if (c.key === "gamma"){ in_.min = 50; in_.max = 250; }
+    else if (c.key === "brightness" || c.key === "contrast"){ in_.min = -100; in_.max = 100; }
+    else { in_.min = 0; in_.max = 100; }
+    in_.value = Math.round(DEF[c.key]*c.sc);
+    var out = document.createElement("output");
+    out.id = "o-" + c.id;
+    d.appendChild(lab); d.appendChild(in_); d.appendChild(out);
+    box.appendChild(d);
+
+    in_.addEventListener("input", function(){
+      cfg[c.key] = +in_.value / c.sc;
+      out.textContent = fmtCtrl(c, +in_.value / c.sc);
+      saveCfg(); schedulePreview(true);
+    });
+    in_.addEventListener("change", function(){ schedulePreview(false); });
+  });
+})();
+dmodeEl.addEventListener("change", function(){ cfg.dither = dmodeEl.value; algoSync("dmode"); saveCfg(); schedulePreview(false); });
+$("resetAdv").addEventListener("click", function(){
+  CTRL.forEach(function(c){ setCtrlVal(c, DEF[c.key]); });
+  cfg.dither = DEF.dither;  dmodeEl.value = DEF.dither;
+  algoSync("dmode"); saveCfg(); schedulePreview(false);
+  msg("已恢复默认参数", "ok");
+});
+
+
+/* ---------- 上传 ---------- */
+function setBar(frac){ barEl.style.display = "block"; fillEl.style.width = Math.round(frac*100) + "%"; }
+function upload(){
+  if (LOCAL_PREVIEW){
+    msg("本地预览模式：请连接 MoInk 热点后打开 http://192.168.4.1 上传，或使用导出的离线客户端", "err");
+    return;
+  }
+  if (!img){ msg("请先选择图片", "err"); return; }
+  if (!previewOK){ msg("预览生成中，请稍候再上传", "err"); return; }
+  goEl.disabled = true;
+  clearTimeout(goResetTmr);
+  stepDone = false;
+  goEl.textContent = "正在合成…";
+  msg("正在合成画面…", "");
+  var payload;
+  try { payload = packFull(); }
+  catch(e){ msg("合成失败：" + e.message, "err"); goEl.disabled = false; goEl.textContent = GO_LABEL; return; }
+  var body = frameWithHeader(payload);
+  msg("正在上传 " + (body.length/1024).toFixed(0) + " KB…", "");
+  setBar(0);
+  goEl.textContent = "上传中 0%";
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", api("/api/frame"));
+  xhr.timeout = 30000;   /* R1.0.22：软超时，弱信号下不挂死 */
+  xhr.ontimeout = function(){
+    barEl.style.display = "none";
+    msg("上传超时，请重试", "err");
+    goEl.textContent = GO_LABEL;
+    goEl.disabled = !img;
+    updateSteps();
+  };
+  xhr.upload.onprogress = function(e){
+    if (e.lengthComputable){
+      setBar(e.loaded/e.total);
+      goEl.textContent = "上传中 " + Math.round(e.loaded/e.total*100) + "%";
+    }
+  };
+  xhr.onload = function(){
+    barEl.style.display = "none";
+    if (xhr.status === 200){
+      msg("已上传，屏幕刷新中…（约数秒后完成）", "ok");
+      goEl.textContent = "已上传 ✓";
+      goResetTmr = setTimeout(function(){ goEl.textContent = GO_LABEL; }, 2600);
+      stepDone = true;
+    } else {
+      msg("上传失败：" + (xhr.responseText || ("HTTP " + xhr.status)), "err");
+      goEl.textContent = GO_LABEL;
+    }
+    goEl.disabled = !img;
+    updateSteps();
+  };
+  xhr.onerror = function(){
+    barEl.style.display = "none";
+    msg("网络错误：请确认已连接设备热点", "err");
+    goEl.textContent = GO_LABEL;
+    goEl.disabled = !img;
+    updateSteps();
+  };
+  xhr.send(body);
+}
+goEl.addEventListener("click", upload);
+
+/* ---------- 设备信息 / 设置 ---------- */
+/* R1.3.0 评审 P2-3：设置页写入浏览器历史——Android 系统返回键可回创作页（此前直接退出页面），
+   从设置页返回时恢复编辑页原滚动位置。 */
+var editScrollY = 0;
+function setTab(t, keepScroll){
+  $("tab-image").style.display = (t === "image") ? "" : "none";
+  $("tab-device").style.display = (t === "device") ? "" : "none";
+  $("hdrBrand").style.display = (t === "device") ? "none" : "";
+  $("backBtn").style.display = (t === "device") ? "" : "none";
+  $("gearBtn").style.display = (t === "device") ? "none" : "";
+  if (t === "device"){ editScrollY = window.scrollY || 0; window.scrollTo(0, 0); }
+  else { window.scrollTo(0, keepScroll ? editScrollY : 0); }
+}
+$("gearBtn").addEventListener("click", function(){
+  try { history.pushState({ tab:"device" }, ""); } catch(e){}
+  setTab("device");
+});
+$("backBtn").addEventListener("click", function(){
+  if (history.state && history.state.tab === "device") history.back();
+  else setTab("image", false);
+});
+window.addEventListener("popstate", function(e){
+  var t = (e.state && e.state.tab === "device") ? "device" : "image";
+  setTab(t, t === "image");
+});
+/* ---------- 步骤指示 ---------- */
+function updateSteps(){
+  var el = document.getElementById("steps"); if (!el) return;
+  var steps = ["① 选图 · 调画质", "② 上屏 / 轮播"];
+  var s = img ? (goEl.disabled ? 1 : 2) : 1;
+  var html = "";
+  for (var i = 0; i < steps.length; i++){
+    if (i) html += "<i>→</i>";
+    var cls = "", txt = steps[i];
+    if (stepDone && i === steps.length - 1){ cls = ' class="done"'; txt = steps[i] + " ✓"; }
+    else if (i === s - 1) cls = ' class="on"';
+    html += "<span" + cls + ">" + txt + "</span>";
+  }
+  el.innerHTML = html;
+}
+/* 实验性功能开关：地址栏 ?lab=1 显示「下载离线客户端」 */
+if (/[?&]lab=1/.test(location.search)) $("saveOffline").style.display = "";
+
+/* 统一版本号：R2.5.9 起取消热更新，ver 与 fw 恒等于固件编译号（控制页随固件内嵌）。
+   下面的版本比较逻辑保留作兼容，正常情况下两者相等不会触发任何警示。
+   R 号按 主*10000 + 次*100 + 修订 折算成整数比较。 */
+var DEV_FW = "";
+function verNum(v){
+  var m = /(\d+)\.(\d+)\.(\d+)/.exec(v || "");
+  return m ? (+m[1] * 10000 + +m[2] * 100 + +m[3]) : 0;
+}
+function refreshInfo(){
+  fetch(api("/api/info")).then(function(r){ return r.json(); }).then(function(j){
+    var ver = j.ver || j.fw || "";
+    DEV_FW = j.fw || "";
+    var el = $("i-verD");
+    el.textContent = ver || "—";
+    if (DEV_FW && verNum(ver) < verNum(DEV_FW)){
+      el.style.color = "var(--err)";
+      el.title = "控制页版本低于固件（" + ver + " < " + DEV_FW + "），建议重新上传固件";
+    } else {
+      el.style.color = "";
+      el.title = (DEV_FW && verNum(ver) > verNum(DEV_FW))
+        ? "控制页已单独热更（固件 " + DEV_FW + "）" : "";
+    }
+    $("i-apiD").textContent = j.api != null ? j.api : "—";
+    if (j.api != null) DEV_API = +j.api || 1;
+    $("i-panel").textContent = j.panel || "—";
+    $("i-ssid").textContent = j.ssid || "—";
+    $("i-staip").textContent = j.sta_ip || "—";
+    $("i-heap").textContent = j.heap != null ? (j.heap/1024).toFixed(0) + " KB" : "—";
+    /* R1.5.4：帧缓冲实际分到的字节 + 当前最大连续空闲块 —— 「设备起得来、
+       屏点得亮」就靠这两个数（120000 那档只差 1216 字节时就直接 OOM 循环）。 */
+    var fbEl = $("i-fb");
+    fbEl.style.color = "";
+    if (j.fb > 0){
+      fbEl.textContent = (j.fb/1024).toFixed(0) + " KB";
+      fbEl.title = "帧缓冲按当前画像分配：768×552 = 105984 字节，800×600 = 120000 字节。"
+        + "此刻最大连续空闲块 " + (j.heap_max != null ? Math.round(j.heap_max/1024) + " KB" : "未知")
+        + "；分配不到 800×600 那一档时设备会自动退回 768×552，不会不开机。";
+    } else if (j.fb === 0){
+      fbEl.textContent = "未分配";
+      fbEl.style.color = "var(--err)";
+      fbEl.title = "固件没拿到帧缓冲：传图、日历、轮播都不可用。请重启设备，仍不行就回退上一版固件。";
+    } else {
+      fbEl.textContent = "—";
+      fbEl.title = "旧固件不上报这一项，升级固件后可见";
+    }
+    devBatMv = +j.bat_mv || 0;                 /* R2.5.9：简约日历电量行用这份读数 */
+    $("i-bat").textContent = (j.bat_mv > 0) ? (j.bat_mv/1000).toFixed(2) + " V" : "未连接";
+    $("i-clients").textContent = j.clients != null ? j.clients : "—";
+    var ok = (j.ssid != null);
+    $("conn").textContent = ok ? ("已连接 · " + j.ssid) : "未连接";
+    $("conn").classList.toggle("ok", ok);
+    if (j.panel) PANEL.name = j.panel;
+    if (j.panel === "A1") PANEL.id = 1; else PANEL.id = 0;
+    /* 设备实际在用的 A1 驱动模式决定帧几何（旧固件无 a1_mode -> 恒 768x552）。 */
+    if (j.a1_mode != null) A1MODE = clamp(+j.a1_mode || 1, 1, A1MODE_MAX);
+    if (applyPanelGeom(PANEL.id, A1MODE)) onGeomChanged();
+    syncPanelRows();
+  }).catch(function(){ $("conn").textContent = LOCAL_PREVIEW ? "本地预览（未连设备）" : "未连接"; });
+}
+function loadSettings(){
+  fetch(api("/api/settings")).then(function(r){ return r.json(); }).then(function(s){
+    $("sleepSel").value = String(s.sleep_s);
+    $("wakeMin").value = secToMin(s.wake_s);
+    $("apSsid").value = s.ssid || "";
+    $("apPass").placeholder = s.pass_set ? "已设置（留空 = 保持当前密码）" : "留空 = 开放热点";
+    $("apClearRow").style.display = s.pass_set ? "" : "none";
+    $("apClearPw").checked = false;
+    $("panelSel").value = String(s.panel);
+    if (s.a1_mode != null) A1MODE = clamp(+s.a1_mode || 1, 1, A1MODE_MAX);
+    $("a1Sel").value = String(A1MODE);
+    $("wifiPwrSel").value = String(s.wifi_pwr || 0);
+    /* STA 联网（R1.3.0）：sta_enable/sta_ssid 回显；密码只显示「是否已设」。 */
+    $("staEnable").checked = !!s.sta_enable;
+    $("staSsid").value = s.sta_ssid || "";
+    /* R2.5.0：密码明文回显恒显示（用户要求），不再有「留空=保持」语义 */
+    $("staPass").value = s.sta_pass || "";
+    syncStaHint(s);
+    syncPanelRows();
+    if (applyPanelGeom(+s.panel, A1MODE)) onGeomChanged();
+    $("hflip").checked = !!s.hflip;
+    if (s.rotate != null) $("rotateSel").value = String(s.rotate);
+  }).catch(function(){});
+}
+/* ---------- 设置就地保存状态（R1.1.3，FB-014）----------
+   背景：全局提示 #msg 挂在「图片」标签页里，切到「设备」标签页保存设置时写进去的
+   提示是看不见的 —— 连保存失败都是静默的。现在每条设置都在自己的按钮后就地反馈：
+   保存中 / ✓ 已保存并生效 / ✗ 未生效 / ✗ 失败原因。
+   并且不轻信 "HTTP 200"：保存后回读 /api/settings 逐字段核对，确认真落进了设备。
+   热点改名会立刻踢掉客户端（应答可能收不到），所以回读带重试。 */
+var SETT_LABEL = { panel:"屏幕", hflip:"左右镜像", rotate:"画面旋转", a1_mode:"A1 驱动",
+                   wifi_pwr:"WiFi 功率", sleep_s:"休眠", wake_s:"自动唤醒",
+                   ssid:"热点名", pass:"热点密码" };
+function saveState(id, kind, text){
+  var el = id ? $(id) : null; if (!el) return;
+  el.textContent = text || "";
+  el.className = "savestate " + (kind || "");
+  if (el._t){ clearTimeout(el._t); el._t = null; }
+  if (kind === "ok"){    /* 成功 8 秒后自动淡出；失败 / 待核对常驻，直到下次操作 */
+    el._t = setTimeout(function(){ el.textContent = ""; el.className = "savestate"; }, 8000);
+  }
+}
+function readSettings(cb){
+  fetch(api("/api/settings?t=" + Date.now()))
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(s){ cb(s); })
+    .catch(function(){ cb(null); });
+}
+/* 回读逐字段核对。cb(bad)：bad=[] 全部生效 / bad=[键…] 未生效 / bad=null 读不到。
+   读不到时自动重试，覆盖「热点刚切换、手机还没重连上」的窗口。 */
+function verifyFields(fields, cb){
+  var keys = Object.keys(fields);
+  if (!keys.length) return cb([]);
+  var tries = 0, MAX = 3;
+  (function attempt(){
+    tries++;
+    readSettings(function(s){
+      if (!s){ if (tries < MAX) return setTimeout(attempt, 2500); return cb(null); }
+      var bad = [];
+      keys.forEach(function(k){
+        var want = String(fields[k]);
+        if (k === "pass"){                       /* 固件不回显密码，只回显「有没有设」 */
+          if ((!!s.pass_set) !== (want !== "")) bad.push(k);
+          return;
+        }
+        var got = (s[k] == null) ? "" : String(s[k]);
+        if (k === "hflip"){ if ((got === "1") !== (want === "1")) bad.push(k); return; }
+        if (got !== want) bad.push(k);
+      });
+      cb(bad);
+    });
+  })();
+}
+function badLabel(bad){ return bad.map(function(k){ return SETT_LABEL[k] || k; }).join("、"); }
+/* stateId = 就地状态元素 id；note = 成功后额外补充的话 */
+function postSettings(fields, done, stateId, note){
+  if (LOCAL_PREVIEW){   /* file:// 打开：请求到不了设备，别谎报"网络异常" */
+    saveState(stateId, "warn", "⚠ 本地预览（未连设备）：只在本页生效，未写入设备");
+    done && done();
+    return;
+  }
+  var body = Object.keys(fields).map(function(k){ return k + "=" + encodeURIComponent(fields[k]); }).join("&");
+  saveState(stateId, "busy", "保存中…");
+  fetch(api("/api/settings"), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body
+  }).then(function(r){
+    if (!r.ok){ saveState(stateId, "err", "✗ 保存失败：设备返回 " + r.status + "，请重试"); return; }
+    verifyFields(fields, function(bad){
+      if (bad === null) saveState(stateId, "warn", "⚠ 已提交，但读不到设备确认 —— 请刷新页面核对");
+      else if (bad.length) saveState(stateId, "err", "✗ 未生效：" + badLabel(bad) + "（请重试）");
+      else saveState(stateId, "ok", note || "✓ 已保存并生效");
+      done && done();
+    });
+  }).catch(function(){
+    /* 改热点名/密码会立刻断掉客户端，应答可能收不到，但设备侧可能已经保存了 → 回读确认。 */
+    saveState(stateId, "warn", "⚠ 没收到应答，正在核对（热点可能已切换）…");
+    verifyFields(fields, function(bad){
+      if (bad === null) saveState(stateId, "warn", "⚠ 没收到应答：若刚改了热点名/密码，请用新名称重连热点后再刷新核对");
+      else if (bad.length) saveState(stateId, "err", "✗ 保存失败：" + badLabel(bad) + " 未生效 —— 请重连 MoInk 热点后重试");
+      else { saveState(stateId, "ok", "✓ 已保存并生效（热点已切换，请用新名称重连）"); done && done(); }
+    });
+  });
+}
+/* ---------- 自定义节奏（R1.5.0）：页面按分钟填，固件按秒存 ----------
+   以前这两个数值只有写死的四档（1/12/24 小时等），现在改成自由分钟数。
+   封顶 1440 分钟 = 86400 秒，与固件 settings_set_wake / car_int_s 的上限一致。
+   换图间隔另有下限 5 分钟（R1.5.6，= 固件 CAR_INT_MIN_S 300 秒）：一次四色全刷
+   要 15~25 秒，再快就连「刷完 + 睡下去 + 醒来判断」这一圈都排不开。 */
+var MIN_MAX = 1440;
+var CAR_MIN = 5;
+function readMin(el, stateId, label){
+  var raw = String(el.value).trim();
+  if (!raw){   /* 开局没读到设备值（列表拉取失败）会留空 —— 别让用户以为是网络问题 */
+    saveState(stateId, "err", "✗ " + label + "还是空的：填 0 = 关闭，或刷新页面重新读取设备值");
+    return null;
+  }
+  if (!/^\d+$/.test(raw) || +raw > MIN_MAX){
+    saveState(stateId, "err", "✗ " + label + "请填 0~" + MIN_MAX + " 的整数分钟（0 = 关闭）");
+    return null;
+  }
+  return parseInt(raw, 10);
+}
+function minToSec(el, stateId, label){
+  var m = readMin(el, stateId, label);
+  return m === null ? null : m * 60;
+}
+function secToMin(sec){ return Math.round((+sec || 0) / 60); }
+function fmtEvery(sec){
+  if (sec % 86400 === 0) return "每 " + (sec / 86400) + " 天";
+  if (sec % 3600 === 0) return "每 " + (sec / 3600) + " 小时";
+  return "每 " + (sec % 60 ? Math.round(sec / 60) : sec / 60) + " 分钟";
+}
+function fmtIn(sec){
+  if (sec < 120) return "不到 2 分钟";
+  var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+  return h ? (m ? h + " 小时 " + m + " 分" : h + " 小时") : m + " 分钟";
+}
+/* 休眠/唤醒改为显式保存（不再随下拉框变更即时保存） */
+$("saveSleep").addEventListener("click", function(){
+  var wake = minToSec($("wakeMin"), "sleepmsg", "自动唤醒");
+  if (wake === null) return;
+  postSettings({ sleep_s: $("sleepSel").value, wake_s: wake },
+               function(){ loadSettings(); }, "sleepmsg");
+});
+$("saveAp").addEventListener("click", function(){
+  /* FB-014①：pass 按需携带 —— 留空 = 不携带（固件保持当前密码）；
+     勾选「清除密码」= 显式发空串（热点转开放）。 */
+  var fields = { ssid: $("apSsid").value, wifi_pwr: $("wifiPwrSel").value };
+  if ($("apClearPw").checked) fields.pass = "";
+  else if ($("apPass").value) fields.pass = $("apPass").value;
+  postSettings(fields, function(){
+    $("apPass").value = "";
+    refreshInfo(); loadSettings();
+  }, "apmsg");
+});
+/* STA 联网状态提示（R1.3.0）：设备回读 sta_ip 为空 = 尚未连上。 */
+function syncStaHint(s){
+  var el = $("staHint"); if (!el) return;
+  if (!s || !s.sta_enable){ el.textContent = "未启用"; return; }
+  if (s.sta_ip){ el.textContent = "已连上 · " + s.sta_ip; return; }
+  el.textContent = "已启用，连接中（或 WiFi 名/密码有误）…";
+}
+$("saveSta").addEventListener("click", function(){
+  /* R2.5.0：密码明文恒显示，每次保存都整组提交（不再有「留空=保持」）。 */
+  var ssid = $("staSsid").value.trim();
+  if ($("staEnable").checked && !ssid){
+    saveState("stamsg", "err", "✗ 请先填写 WiFi 名称");
+    return;
+  }
+  var fields = { sta_enable: $("staEnable").checked ? 1 : 0, sta_ssid: ssid,
+                 sta_pass: $("staPass").value };
+  postSettings(fields, function(){
+    refreshInfo(); loadSettings();
+  }, "stamsg");
+});
+function syncPanelRows(){
+  var p = $("panelSel").value;
+  /* A1 驱动模式仅对 A1 且固件 api >= 2 时可调（api=1 的固件没有这套写入路径）。 */
+  var showA1 = (p === "1") && apiAtLeast2();
+  $("a1Row").style.display = showA1 ? "" : "none";
+}
+/* 编辑空间几何切换后的重排：画布尺寸 / 对象手柄 / 预览全部跟着换。 */
+function onGeomChanged(){
+  try { prevEl.width = EW; prevEl.height = EH; } catch(e){}
+  schedulePreview(false);
+}
+$("panelSel").addEventListener("change", syncPanelRows);
+$("savePanel").addEventListener("click", function(){
+  var p = $("panelSel").value;
+  var fields = { panel: p, hflip: $("hflip").checked ? 1 : 0,
+                 rotate: ($("rotateSel") ? +$("rotateSel").value : 0) };
+  if (p === "1" && apiAtLeast2()) fields.a1_mode = $("a1Sel").value;
+  /* api=1 的旧固件收不了 a1_mode，别谎报「已生效」 */
+  var note = (p === "1" && DEV_API === 1)
+    ? "✓ 已保存（当前固件 api=1 不支持 A1 档位，本次未改驱动模式）" : "";
+  postSettings(fields, function(){
+    PANEL.id = +p;
+    if (p === "1" && apiAtLeast2()) A1MODE = clamp(+$("a1Sel").value, 1, A1MODE_MAX);
+    if (applyPanelGeom(PANEL.id, A1MODE)) onGeomChanged();
+    refreshInfo();
+  }, "panelmsg", note);
+});
+
+/* ---------- 相册轮播（R1.4.0，FB-017）----------
+   画面存在设备内部槽位（升级固件不丢；恢复出厂/长按按键清空）。本轮播只在「自动
+   唤醒」触发时换下一张：设备定时醒来 -> 直接显示下一张 -> 回深睡，不开热点。
+   页面侧：/api/carousel/list 出元数据；/api/carousel/frame?i=k 出 2bpp 原载荷，
+   本地解码成缩略图；加图直接复用「图片」页的 packFull + frameWithHeader 发 /add。 */
+var CAR_SLOTS = 8;      /* 列表接口会回真实容量，这里只是未连设备时的兜底 */
+var carBusy = false;    /* 加/删/换/存配置互斥，避免并发请求搅乱设备状态 */
+var carLast = null;     /* 最近一次回读到的设备设置 {on,mode}：避免无变化保存撞 400 no changes */
+function carPill(kind, text){ saveState("carlistmsg", kind, text); }
+
+/* 「当前节奏」回显：只转述设备自己的读数（/api/carousel/list 的 int_s / next_in_s）。
+   R1.4.0 这里是拿 wake_s 推算的，而换图真正的时机还受空闲休眠影响，推算会说谎 ——
+   用户就是被「已开轮播却提示未开启」那条坑过的。R1.5.0 起换图间隔独立于自动唤醒，
+   页面不再自己推导，设备倒计时多少就显示多少。 */
+function carSyncHint(j){
+  var el = $("carWakeHint"); if (!el) return;
+  el.style.color = "";
+  if (!j){ el.textContent = "—"; return; }
+  var itv = +j.int_s || 0, next = +j.next_in_s || 0;
+  if (j.int_s == null){ el.textContent = "—（设备固件不含独立换图间隔，需 R1.5.0+）"; return; }
+  /* R3.5.0：换图一律走按键触发。节奏提示改成「按键换图」口径，不再宣传自动换图。 */
+  if (!j.n){ el.textContent = "⚠ 列表为空（先加入画面）"; el.style.color = "#a5701a"; return; }
+  if (j.btn === 0){ el.textContent = "⚠ 按键触发已关闭（到「设置→实体按键」开启）"; el.style.color = "#a5701a"; return; }
+  el.textContent = "按键换图已就绪 · 共 " + j.n + " 张（按一下机身键换下一张）";
+}
+
+/* 载荷解码：packIdx 的逆 —— 载荷行 rp 对应竖屏列 H-1-rp；
+   字节 xb 的位段 k（低 2 位起）对应竖屏行 4xb+3-k。 */
+/* R2.0.0：拆出 carDecodeFull（重烙角标要全尺寸画布），carDecode 只做缩略 */
+function carDecodeFull(pay){
+  var W = 0, H = 0;
+  if (pay.length === 105984){ W = 768; H = 552; }
+  else if (pay.length === 120000){ W = 800; H = 600; }
+  else return null;
+  var big = document.createElement("canvas");
+  big.width = H; big.height = W;
+  var ctx = big.getContext("2d");
+  var img = ctx.createImageData(H, W);
+  var d = img.data;
+  var RB = W >> 2;
+  for (var rp = 0; rp < H; rp++){
+    var col = H - 1 - rp;
+    var base = rp * RB;
+    for (var xb = 0; xb < RB; xb++){
+      var b = pay[base + xb];
+      for (var k = 0; k < 4; k++){
+        var c = PAL[(b >> (k << 1)) & 3];
+        var o = ((((xb << 2) + 3 - k) * H) + col) << 2;
+        d[o] = c[0]; d[o+1] = c[1]; d[o+2] = c[2]; d[o+3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return big;
+}
+function carDecode(pay){
+  var big = carDecodeFull(pay);
+  if (!big) return null;
+  var TH = 96, TW = Math.round(big.width * TH / big.height);
+  var small = document.createElement("canvas");
+  small.width = TW; small.height = TH;
+  var c2 = small.getContext("2d");
+  c2.imageSmoothingEnabled = true;
+  c2.drawImage(big, 0, 0, big.width, big.height, 0, 0, TW, TH);
+  return small;
+}
+
+/* R3.1.0：日历「所见即所得」真实帧预览。
+   设备用当前日历配置渲染一帧（不上屏），回传 2bpp 原始帧；用与轮播帧相同的
+   carDecode 口径解成彩色 canvas 画到 #calPrev —— 与真正上屏的是同一份渲染产物。
+   失败（老固件 / 未校时 / 断连）保持页面 JS 模拟预览兜底，不空白。 */
+function drawCalPreviewFromDevice(){
+  if (LOCAL_PREVIEW) return;
+  var cv = $("calPrev"); if (!cv) return;
+  fetch(api("/api/calendar/preview?t=" + Date.now()), { cache: "no-store" })
+    .then(function(r){ if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(function(buf){
+      if (buf.byteLength < 100000) throw 0;       /* 105984 字节的 2bpp 帧 */
+      var big = carDecodeFull(new Uint8Array(buf));   /* 全尺寸 552x768，不用缩略版 */
+      if (!big || big.width !== 552 || big.height !== 768) throw 0;
+      var ctx = cv.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(big, 0, 0);
+      var m = $("calPrevSrc");
+      if (m) m.textContent = "设备真实渲染";
+    }).catch(function(){
+      var m = $("calPrevSrc");
+      if (m) m.textContent = "页面模拟预览（设备帧暂不可用）";
+      drawCalPreview();          /* R3.3.0：回退模拟预览，绝不留下空白画布 */
+    });
+}
+function carFetchThumb(i, holder){
+  fetch(api("/api/carousel/frame?i=" + i + "&t=" + Date.now()))
+    .then(function(r){ if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(function(buf){
+      var cv = carDecode(new Uint8Array(buf));
+      if (!cv) throw 0;
+      holder.innerHTML = "";
+      holder.appendChild(cv);
+    })
+    .catch(function(){ holder.innerHTML = '<div class="carBroken">读取失败</div>'; });
+}
+
+function carRenderList(j){
+  CAR_SLOTS = j.slots || CAR_SLOTS;
+  carLast = { on: !!j.on, mode: +j.mode || 0, int_s: +j.int_s || 0,
+              btn: (j.btn == null) ? 1 : (+j.btn ? 1 : 0) };
+  $("carBtnTrig").checked = carLast.btn === 1;
+  carSyncHint(j);
+  $("carCount").textContent = (j.n || 0) + " / " + CAR_SLOTS + " 张";
+  var box = $("carList");
+  box.innerHTML = "";
+  var items = j.items || [];
+  if (!j.n){
+    box.innerHTML = '<div class="hint">还没有画面：先到「图片」页做好画面，再点「把当前画面加入轮播」。</div>';
+    return;
+  }
+  items.forEach(function(it, k){
+    var d = document.createElement("div");
+    d.className = "carItem" + (k === j.cur ? " cur" : "");
+    var holder = document.createElement("div");
+    var no = document.createElement("div");
+    no.className = "carNo";
+    no.textContent = "#" + (k + 1) + (k === j.cur ? " · 当前" : "");
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "carDel";
+    del.textContent = "×";
+    del.title = "删除第 " + (k + 1) + " 张";
+    del.setAttribute("aria-label", del.title);
+    del.addEventListener("click", function(){ carDel(k); });
+    d.appendChild(holder);
+    d.appendChild(no);
+    d.appendChild(del);
+    box.appendChild(d);
+    if (it.ok) carFetchThumb(k, holder);
+    else holder.innerHTML = '<div class="carBroken">读取失败</div>';
+  });
+}
+
+function carRefresh(){
+  if (LOCAL_PREVIEW){
+    $("carCount").textContent = "—";
+    $("carList").innerHTML = '<div class="hint">本地预览（未连设备）：无法读取轮播列表。</div>';
+    return;
+  }
+  fetch(api("/api/carousel/list?t=" + Date.now()))
+    .then(function(r){ if (!r.ok) throw { code: r.status }; return r.json(); })
+    .then(function(j){
+      $("carModeSel").value = String(j.mode);
+      /* R2.0.0：正在编辑间隔时不回填，避免加图/删图刷新列表打断输入 */
+      if (j.int_s != null && document.activeElement !== $("carIntMin")) $("carIntMin").value = secToMin(j.int_s);
+      carRenderList(j);
+    })
+    .catch(function(e){
+      $("carCount").textContent = "—";
+      $("carList").innerHTML = (e && e.code === 404)
+        ? '<div class="hint">此设备固件不含轮播功能（需 R1.4.0 及以上）。</div>'
+        : '<div class="hint">列表加载失败：设备未响应，稍后刷新重试。</div>';
+    });
+}
+
+/* R2.2.0 ③：删除改为两次点击确认（不依赖 confirm，手机 WebView 常拦截它导致“没反应”） */
+var carDelArm = -1, carDelTimer = null;
+function carDel(k){
+  if (carBusy){ carPill("warn", "⚠ 正在传输，稍候再删"); return; }
+  if (carDelArm !== k){
+    carDelArm = k;
+    carPill("warn", "再点一次 × 确认删除第 " + (k + 1) + " 张（3 秒内）");
+    clearTimeout(carDelTimer);
+    carDelTimer = setTimeout(function(){ carDelArm = -1; }, 3000);
+    return;
+  }
+  clearTimeout(carDelTimer); carDelArm = -1;
+  carBusy = true;
+  carPill("busy", "删除第 " + (k + 1) + " 张…");
+  fetch(api("/api/carousel/del"), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: "i=" + k
+  }).then(function(r){
+    carBusy = false;
+    if (r.ok){ carPill("ok", "✓ 已删除第 " + (k + 1) + " 张"); carRefresh(); return; }
+    carPill("err", (r.status === 400)
+      ? "✗ 删除未生效：列表可能已变化，请重试"
+      : "✗ 删除失败：设备返回 " + r.status);
+    carRefresh();
+  }).catch(function(){
+    carBusy = false;
+    carPill("err", "✗ 删除失败：连接中断，请重试");
+  });
+}
+
+/* R3.5.0：删除手机页面「换下一张」按钮与事件 —— 换图一律走机身按键触发。 */
+
+$("carSaveCfg").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){
+    saveState("carcfgmsg", "warn", "⚠ 本地预览（未连设备）：只在本页生效，未写入设备");
+    return;
+  }
+  if (carBusy) return;
+  /* R3.5.0：删除「到换图间隔就换下一张」自动轮播开关。on 固定为 1 —— 固件里
+     carousel_enabled() 要求 on=1，按键触发 carousel_btn_enabled() 也依赖它；
+     页面不再提供关闭轮播的开关。自动换图由「换图间隔」控制（填 0 = 只按键换）。 */
+  var wantOn = 1;
+  var wantMode = +$("carModeSel").value;
+  var wantInt = minToSec($("carIntMin"), "carcfgmsg", "换图间隔");
+  var wantBtn = $("carBtnTrig").checked ? 1 : 0;
+  if (wantInt === null) return;
+  /* 下限在页面先挡一道（固件同样会回 400 bad int_s）：填小了不是「慢一点」，
+     而是节奏整个退化 —— 一次全刷 15~25 秒 + 武装兜底 30 秒 > 间隔。 */
+  if (wantInt > 0 && wantInt < CAR_MIN * 60){
+    saveState("carcfgmsg", "err", "✗ 换图间隔最短 " + CAR_MIN + " 分钟（0 = 不自动换图）");
+    return;
+  }
+  /* 与设备当前一致时固件会回 400 "no changes"（会被错译成断连）——就地确认，不发请求。 */
+  if (carLast && carLast.on === !!wantOn && carLast.mode === wantMode
+      && carLast.int_s === wantInt && carLast.btn === wantBtn){
+    saveState("carcfgmsg", "ok", "✓ 设置未变化，无需保存");
+    return;
+  }
+  carBusy = true;
+  saveState("carcfgmsg", "busy", "保存中…");
+  fetch(api("/api/carousel/cfg"), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "on=" + wantOn + "&mode=" + wantMode + "&int_s=" + wantInt + "&btn=" + wantBtn
+  }).then(function(r){
+    if (r.status === 404) throw { code: 404 };
+    if (!r.ok){
+      /* 400 "no changes"：守卫未拦截（carLast 未知）且值与设备一致 —— 读响应体甄别，勿误报断连。 */
+      return r.text().then(function(t){ throw { code: r.status, text: t || "" }; });
+    }
+    /* cfg 应答里带着互斥副作用（cal_off），先留住它；再用 list 回读核对配置真落进了设备。 */
+    return r.json().catch(function(){ return null; }).then(function(c){
+      return fetch(api("/api/carousel/list?t=" + Date.now()))
+        .then(function(r2){ return r2.ok ? r2.json() : null; })
+        .then(function(j){ if (j) j.cal_off = (c && c.cal_off) ? 1 : 0; return j; });
+    });
+  }).then(function(j){
+    carBusy = false;
+    if (!j){ saveState("carcfgmsg", "warn", "⚠ 已提交，但读不到设备确认 —— 请刷新页面核对"); return; }
+    $("carModeSel").value = String(j.mode);
+    if (j.int_s != null) $("carIntMin").value = secToMin(j.int_s);
+    carRenderList(j);
+    var mutex = j.cal_off ? " · 日历已自动关闭（同一块屏只让一个主人用）" : "";
+    if (j.cal_off) calRefresh();
+    /* 设备没报 int_s（旧固件）时不参与比对，否则「回读不一致」会误伤。 */
+    if (!!j.on !== !!wantOn || +j.mode !== wantMode
+        || (j.int_s != null && +j.int_s !== wantInt)){
+      saveState("carcfgmsg", "warn", "⚠ 已提交，但回读不一致（on=" + j.on + " mode=" + j.mode +
+        " int_s=" + j.int_s + "）—— 请刷新核对" + mutex);
+    } else if (!wantOn){
+      saveState("carcfgmsg", "ok", "✓ 已保存（自动轮播当前关闭）");
+    } else if (!wantInt){
+      saveState("carcfgmsg", "ok", "✓ 已保存（未设换图间隔，不会自动换图）" + mutex);
+    } else if (!j.n){
+      saveState("carcfgmsg", "ok", "✓ 已保存（" + fmtEvery(wantInt) + "，列表为空，先加入画面才有效果）" + mutex);
+    } else {
+      saveState("carcfgmsg", "ok", "✓ 已保存并生效（" + fmtEvery(wantInt) + "）" + mutex);
+    }
+  }).catch(function(e){
+    carBusy = false;
+    if (e && e.code === 400 && String(e.text || "").indexOf("no changes") >= 0){
+      saveState("carcfgmsg", "ok", "✓ 设置未变化，无需保存");
+      return;
+    }
+    if (e && e.code === 400 && String(e.text || "").indexOf("bad int_s") >= 0){
+      saveState("carcfgmsg", "err", "✗ 换图间隔不被接受：需 0 或 1~1440 分钟");
+      return;
+    }
+    saveState("carcfgmsg", "err", (e && e.code === 404)
+      ? "✗ 设备固件不含轮播功能（需 R1.4.0+ 固件）"
+      : "✗ 保存失败：连接中断，请重试");
+  });
+});
+
+/* R2.2.0 ③：已移除「把当前画面加入轮播」入口（统一用「添加图片」） */
+
+/* ==================================================================
+   R2.1.0：信息区（文字牌 / 画板 / RSS 标题）
+   ================================================================== */
+/* 通用：把一张画布按「铺满 + 量化」打包成设备帧并上传（复用 packFromCanvas 口径） */
+function canvasToFrame(cv){
+  var idx = new Uint8Array(cv.width*cv.height);
+  var d = cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;
+  for (var i=0;i<idx.length;i++) idx[i]=snapIdx(d[i*4],d[i*4+1],d[i*4+2]);
+  return frameWithHeader(packIdx(rotateCW(idx, cv.width, cv.height)));
+}
+function postFrame(body, stateId, okText){
+  if (LOCAL_PREVIEW){ saveState(stateId,"warn","⚠ 本地预览（未连设备）：无法上屏"); return Promise.resolve(); }
+  return fetch(api("/api/frame"), {method:"POST",headers:{"Content-Type":"application/octet-stream"},body:body})
+    .then(function(r){
+      if (r.ok) saveState(stateId,"ok",okText);
+      else saveState(stateId,"err","✗ 上屏失败（HTTP "+r.status+"）");
+    }).catch(function(){ saveState(stateId,"err","✗ 连接中断，请重试"); });
+}
+/* ---------- R2.2.0：图片 -> 设备帧 的公共 helper（补齐 R2.1.0 遗留缺失） ---------- */
+/* 把 Image 铺满裁切到编辑空间画布（EW×EH），并叠加全局日历 */
+function webCoverCanvas(im){
+  var cv=document.createElement("canvas"); cv.width=EW; cv.height=EH;
+  var ctx=cv.getContext("2d",{willReadFrequently:true});
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,EW,EH);
+  var iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height;
+  var sc=Math.max(EW/iw, EH/ih), dw=iw*sc, dh=ih*sc;
+  ctx.drawImage(im,(EW-dw)/2,(EH-dh)/2,dw,dh);
+  applyGlobalCalendar(ctx,EW,EH);   /* R2.2.0 ⑥ */
+  return cv;
+}
+/* 画布 -> 设备帧（与 renderComposite 同一量化口径） */
+function packFromCanvas(cv){
+  var ctx=cv.getContext("2d");
+  var d=ctx.getImageData(0,0,cv.width,cv.height).data;
+  var idx=new Uint8Array(cv.width*cv.height);
+  for (var i=0;i<idx.length;i++) idx[i]=snapIdx(d[i*4],d[i*4+1],d[i*4+2]);
+  return frameWithHeader(packIdx(rotateCW(idx,cv.width,cv.height)));
+}
+
+/* ==================================================================
+   R2.3.0 ②：轮播画质增强 —— 传图前走拍照页同一套 warmMap + quantize。
+   R2.2.0 及以前轮播只做 cover 裁切 + snapIdx 硬吸附，没有自动色阶/锐化/
+   抖动误差扩散，显示效果差；根因是原作 的处理原本挂在已删掉的拍照管线里。
+   ================================================================== */
+/* R2.5.7：轮播调图直接读全局 cfg（= 拍照页那套算法设置），不再维护独立的
+   cfg.carProc。用户在拍照页调好效果，轮播传图所见即所得，三处共用一套参数。 */
+function carProcCfg(){
+  var p = cfg;
+  return {
+    mode: "natural",
+    brightness: p.brightness || 0,
+    contrast: p.contrast || 0,
+    gamma: p.gamma || 1,
+    saturation: (p.saturation == null) ? 1 : p.saturation,
+    warmBoost: (p.warmBoost == null) ? 0.60 : p.warmBoost,
+    warmCast: 0.40, castRamp: "sunset", warmCenter: 30, warmSpan: 58,
+    coolPull: 0.25, coolCap: 60, coolDesat: 0.25, warmPull: 0.12, warmPullCap: 18,
+    autoLevels: (p.autoLevels == null) ? 1 : (p.autoLevels ? 1 : 0),
+    sharpen: (p.sharpen == null) ? 0.30 : p.sharpen,
+    dither: p.dither || "fs",
+    ditherStrength: (p.ditherStrength == null) ? 0.85 : p.ditherStrength,
+    space: "std"
+  };
+}
+/* Image -> 设备尺寸画布：cover 裁切 → 画质增强量化 → 角标/日历叠加 */
+function carProcCanvas(im, withOverlays){
+  var cv=document.createElement("canvas"); cv.width=EW; cv.height=EH;
+  var ctx=cv.getContext("2d",{willReadFrequently:true});
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,EW,EH);
+  var iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height;
+  var sc=Math.max(EW/iw, EH/ih), dw=iw*sc, dh=ih*sc;
+  ctx.drawImage(im,(EW-dw)/2,(EH-dh)/2,dw,dh);
+  /* R2.5.7：始终用拍照页那套全局 cfg 调图（画板成品已是调色板色，量化幂等）。 */
+  var pc=carProcCfg();
+  var idx=quantize(warmMap(toBuf(cv),EW,EH,pc),EW,EH,pc);
+  var imd=ctx.createImageData(EW,EH), dd=imd.data;
+  for (var i=0;i<idx.length;i++){
+    var c=PAL[idx[i]];
+    dd[i*4]=c[0]; dd[i*4+1]=c[1]; dd[i*4+2]=c[2]; dd[i*4+3]=255;
+  }
+  ctx.putImageData(imd,0,0);
+  if (withOverlays !== false){
+    applyGlobalCalendar(ctx,EW,EH);
+  }
+  return cv;
+}
+
+/* ==================================================================
+   R3.2.0：图文上屏合成 —— 画笔/文字步骤已删除（用户手机里先编辑好）。
+   底图走拍照页同一条 renderComposite 管线：画质 + 日历叠加只注入一次。
+   ================================================================== */
+function drawToFrame(){
+  var cv = document.createElement("canvas"); cv.width = EW; cv.height = EH;
+  var ctx = cv.getContext("2d", {willReadFrequently:true});
+  var idx = renderComposite(EW, EH);
+  var imd = ctx.createImageData(EW, EH), dd = imd.data;
+  for (var i = 0; i < idx.length; i++){
+    var c = PAL[idx[i]];
+    dd[i*4] = c[0]; dd[i*4+1] = c[1]; dd[i*4+2] = c[2]; dd[i*4+3] = 255;
+  }
+  ctx.putImageData(imd, 0, 0);
+  return cv;
+}
+
+/* ==================================================================
+   R2.0.0：日历角标（轮播 × 日历兼得）+ 网络图片
+   ------------------------------------------------------------------
+   角标思路：固件里日历与轮播互斥（同一块屏只有一个主人），但角标是把
+   「简要日历」在浏览器合成阶段直接画进画面 —— 轮播的每张图自带日期，
+   固件互斥就不再构成障碍。代价：角标是静态烙印，换天后要「重烙」。
+   网络图片：手机经局域网 IP 打开本页时能上网，直接 fetch 图片直链；
+   跨域被拒时走 wsrv.nl 中转（服务端取图 + CORS 放行 + 预缩放）。
+   ================================================================== */
+function todayStr(){
+  var n = new Date();
+  function p2(v){ return (v < 10 ? "0" : "") + v; }
+  return n.getFullYear() + "-" + p2(n.getMonth() + 1) + "-" + p2(n.getDate());
+}
+var GCAL_FEST = {   /* 公历节日（月-日 -> 名） */
+  "1-1":"元旦", "2-14":"情人节", "3-8":"妇女节", "3-12":"植树节",
+  "4-1":"愚人节", "5-1":"劳动节", "5-4":"青年节", "6-1":"儿童节",
+  "7-1":"建党节", "8-1":"建军节", "9-10":"教师节", "10-1":"国庆节",
+  "12-24":"平安夜", "12-25":"圣诞节"
+};
+var GCAL_LFEST = {  /* 农历节日（月-日 -> 名） */
+  "1-1":"春节", "1-15":"元宵", "2-2":"龙抬头", "5-5":"端午",
+  "7-7":"七夕", "7-15":"中元", "8-15":"中秋", "9-9":"重阳", "12-8":"腊八"
+};
+/* 建除十二神：以月支定“建”日，循环推算，给出当日宜/忌（传统口径，仅供参考） */
+var GCAL_JIAN = ["建","除","满","平","定","执","破","危","成","收","开","闭"];
+var GCAL_JIAN_YI = {
+  "建":["出行","上任","见贵"],"除":["扫除","疗病","出行"],"满":["祭祀","祈福","开市"],
+  "平":["修饰","平治","祭祀"],"定":["祭祀","订盟","安床"],"执":["捕捉","造屋","栽植"],
+  "破":["破屋","坏垣","求医"],"危":["安床","祭祀","祈福"],"成":["开市","交易","入学"],
+  "收":["纳财","进人口","捕捉"],"开":["祭祀","开市","入学"],"闭":["筑堤","埋葬","修补"]
+};
+var GCAL_JIAN_JI = {
+  "建":["动土","开仓"],"除":["求官","赴任"],"满":["服药","栽种"],"平":["栽种","动土"],
+  "定":["诉讼","出行"],"执":["开市","交易"],"破":["嫁娶","开市"],"危":["出行","安葬"],
+  "成":["诉讼","争执"],"收":["出行","安葬"],"开":["安葬","放水"],"闭":["开市","出行"]
+};
+/* 取公历节日 / 农历节日 / 宜忌，返回行数组 */
+function gcalLines(){
+  var n = new Date();
+  var y = n.getFullYear(), mo = n.getMonth() + 1, d = n.getDate();
+  var wd = ["日","一","二","三","四","五","六"][n.getDay()];
+  var lines = [];
+  if (cfg.gcalDate !== false) lines.push(mo + "月" + d + "日 周" + wd);
+  if (cfg.gcalTime !== false){   /* R2.5.0：时间（24 小时制，只到分钟） */
+    var hh = n.getHours(), mm = n.getMinutes();
+    lines.push((hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm);
+  }
+  var lunar = (typeof solarlunar === "object" && solarlunar.solar2lunar)
+    ? solarlunar.solar2lunar(y, mo, d) : null;
+  if (cfg.gcalLunar && lunar && lunar.monthCn && lunar.dayCn){
+    var lstr = (lunar.isLeap ? "闰" : "") + lunar.monthCn + lunar.dayCn;
+    lines.push(lstr);
+  }
+  if (cfg.gcalFest){
+    var f = GCAL_FEST[mo + "-" + d] || "";
+    if (lunar) { var lf = GCAL_LFEST[lunar.lMonth + "-" + lunar.lDay]; if (lf) f += (f ? " " : "") + lf; }
+    if (lunar && lunar.term) f += (f ? " " : "") + lunar.term;
+    if (f) lines.push(f);
+  }
+  if (cfg.gcalYiJi && lunar){
+    /* 建除：以农历月支序推算，简化为用农历日序 % 12 */
+    var jian = GCAL_JIAN[((lunar.lDay - 1) % 12 + 12) % 12];
+    var yi = GCAL_JIAN_YI[jian] || [], ji = GCAL_JIAN_JI[jian] || [];
+    lines.push("宜 " + yi.slice(0,3).join(" "));
+    lines.push("忌 " + ji.slice(0,3).join(" "));
+  }
+  if (cfg.gcalBat){            /* R2.5.9：可选电量行 ——「当前电量：50%」 */
+    var bp = batPct();
+    lines.push("当前电量：" + (bp == null ? "—" : bp + "%"));
+  }
+  return lines;
+}
+/* 采样覆盖区平均亮度（0 黑 ~ 255 白），用于自动反色 */
+function gcalSampleLuma(ctx, x, y, w, h){
+  try {
+    var d = ctx.getImageData(x, y, Math.max(1,w), Math.max(1,h)).data;
+    var sum = 0, cnt = 0;
+    for (var i = 0; i < d.length; i += 16){ sum += (d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114); cnt++; }
+    return cnt ? sum/cnt : 255;
+  } catch(e){ return 255; }
+}
+/* R2.5.9：设备电量读数（/api/info 的 bat_mv，mV；0 = 没接电池/读不到） */
+var devBatMv = 0;
+function batPct(){
+  if (!(devBatMv > 0)) return null;
+  /* 单节锂电 3.00V 空 ~ 4.20V 满，线性折算成 0~100% */
+  return clamp(Math.round((devBatMv - 3000) / 1200 * 100), 0, 100);
+}
+/* 主入口：在画布上叠加全局日历（cfg.gcalOn 为真时调用）。
+   R2.5.0：渲染恒为「反相」—— 文字画到透明蒙版，再把蒙版覆盖的底图像素逐点
+   反转（255-r/g/b，PS「反相」同款）：白底出黑字、黑底出白字、彩色出互补色，
+   与底图天然融洽。颜色选项已下线；位置/对齐支持「随机」（每次渲染抽签）。 */
+function applyGlobalCalendar(ctx, cw, ch){
+  if (!cfg.gcalOn) return;
+  var lines = gcalLines();
+  if (!lines.length) return;
+  var fs = Math.max(14, Math.min(+cfg.gcalSize || 26, 56));
+  var pad = Math.round(fs * 0.5), lh = Math.round(fs * 1.32);
+  var fam = "-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif";
+  ctx.save();
+  ctx.font = "600 " + fs + "px " + fam;
+  ctx.textBaseline = "top";
+  var wMax = 0;
+  lines.forEach(function(t){ wMax = Math.max(wMax, ctx.measureText(t).width); });
+  var bw = Math.ceil(wMax) + pad * 2, bh = lines.length * lh + pad * 2 - (lh - fs);
+  var m = Math.round(ch * 0.02);
+  var posK = (cfg.gcalPos === "rand")
+    ? ["tl","tr","bl","br"][Math.floor(Math.random() * 4)] : (cfg.gcalPos || "br");
+  var alignK = (cfg.gcalAlign === "rand")
+    ? ["left","center","right"][Math.floor(Math.random() * 3)] : (cfg.gcalAlign || "left");
+  var bx = (posK === "tr" || posK === "br") ? (cw - bw - m) : m;
+  var by = (posK === "bl" || posK === "br") ? (ch - bh - m) : m;
+
+  var mask = document.createElement("canvas");
+  mask.width = bw; mask.height = bh;
+  var mctx = mask.getContext("2d");
+  mctx.font = ctx.font;
+  mctx.textBaseline = "top";
+  mctx.fillStyle = "#fff";
+  lines.forEach(function(t,i){
+    var tx = pad;
+    if (alignK === "center") tx = (bw - mctx.measureText(t).width) / 2;
+    else if (alignK === "right") tx = bw - pad - mctx.measureText(t).width;
+    mctx.fillText(t, tx, pad + i * lh);
+  });
+  try {
+    var base = ctx.getImageData(bx, by, bw, bh);
+    var mk = mctx.getImageData(0, 0, bw, bh);
+    var bd = base.data, md = mk.data;
+    for (var q = 0; q < bd.length; q += 4){
+      if (md[q+3] > 100){
+        bd[q]   = 255 - bd[q];
+        bd[q+1] = 255 - bd[q+1];
+        bd[q+2] = 255 - bd[q+2];
+      }
+    }
+    ctx.putImageData(base, bx, by);
+  } catch(e){
+    /* 画布被跨域污染时退化成描边文字 */
+    ctx.lineWidth = Math.max(2, fs * 0.14);
+    ctx.strokeStyle = "#fff"; ctx.lineJoin = "round";
+    ctx.fillStyle = "#000";
+    lines.forEach(function(t,i){
+      var tx = bx + pad;
+      if (alignK === "center") tx = bx + (bw - ctx.measureText(t).width) / 2;
+      else if (alignK === "right") tx = bx + bw - pad - ctx.measureText(t).width;
+      ctx.strokeText(t, tx, by + pad + i * lh);
+      ctx.fillText(t, tx, by + pad + i * lh);
+    });
+  }
+  ctx.restore();
+}
+
+/* ---------- R2.4.0：三步流 —— ① 选图入本地队列，② 调图确认，③ 传板 ---------- */
+function fileToImage(f){
+  return new Promise(function(res){
+    var u = URL.createObjectURL(f);
+    var im = new Image();
+    im.onload = function(){ res(im); };
+    im.onerror = function(){ URL.revokeObjectURL(u); res(null); };
+    im.src = u;
+  });
+}
+/* R3.2.2：加入轮播（回到 R1.5.8 口径）—— 当前画面直接写进设备轮播槽。
+   与「上传并刷新屏幕」同一条合成/打包链（packFull + frameWithHeader）。
+   旧版待传队列的 pre 图把 Image 当 canvas 传给 packFromCanvas 会抛异常，
+   Promise 链挂死后 carBusy 永不释放 → 界面永远停在「调图打包… 0%」。 */
+function carAddMsg(kind, text){
+  /* R3.4.0：加入轮播按钮已挪到底部常驻栏，提示同时写到常驻栏上方的 #msg（原先只写画质区
+     #drawmsg，滚动后根本看不见，看起来像「点了没反应」）。 */
+  saveState("drawmsg", kind, text);
+  carPill(kind, text);
+  msg(text, kind === "ok" ? "ok" : (kind === "err" ? "err" : ""));
+}
+function carAddCurrent(){
+  if (LOCAL_PREVIEW){ carAddMsg("warn", "⚠ 本地预览（未连设备）：无法传输"); return; }
+  if (!img){ carAddMsg("warn", "⚠ 先在图文页选一张照片调好画质"); return; }
+  if (!previewOK){ carAddMsg("warn", "⚠ 预览还在生成，请稍候再试"); return; }
+  if (carBusy){ carAddMsg("warn", "⚠ 轮播操作进行中，请稍候"); return; }
+  carBusy = true;
+  var btn = $("padAddCar"), oldTxt = btn ? btn.textContent : "";
+  if (btn) btn.textContent = "正在合成…";
+  carAddMsg("busy", "正在合成画面…");
+  var body;
+  try { body = frameWithHeader(packFull()); }
+  catch(e){
+    carBusy = false; if (btn) btn.textContent = oldTxt;
+    carAddMsg("err", "✗ 合成失败：" + e.message); return;
+  }
+  /* R3.3.0：改走 /api/frame?car=1 —— 与「上传并刷新屏幕」同一条已验证的上传链路，
+     固件收完帧顺手写进轮播槽（R3.2.2 单独打 /api/carousel/add 真机实测点不动）。 */
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", api("/api/frame?car=1"));
+  xhr.timeout = 30000;
+  xhr.upload.onprogress = function(e){
+    if (e.lengthComputable && e.total){
+      var pc = Math.round(e.loaded / e.total * 100);
+      /* R3.6.0：帧数据一次性发完常瞬间到 100%，真正慢的是设备写轮播槽（flash）。
+         到 100% 时明确告诉用户"设备写入中"，避免"100% 后卡住"的误导。 */
+      if (pc >= 100){
+        if (btn) btn.textContent = "写入中…";
+        carAddMsg("busy", "画面已传完，设备正在写入轮播槽（约几秒）…");
+      } else {
+        if (btn) btn.textContent = "传输 " + pc + "%";
+        carAddMsg("busy", "加入轮播中 " + pc + "%");
+      }
+    }
+  };
+  function done(){ carBusy = false; if (btn) btn.textContent = oldTxt; }
+  xhr.onload = function(){
+    done();
+    if (xhr.status === 200){
+      var n = 0;
+      try { n = (JSON.parse(xhr.responseText || "{}").car) | 0; } catch(e){}
+      if (n > 0){
+        /* R3.5.0：加入轮播不再立即上屏，屏幕保持当前画面；换图由机身按键触发。 */
+        carAddMsg("ok", "✓ 已加入轮播（共 " + n + " 张），屏幕不变 · 按机身键换下一张");
+        carRefresh();
+      } else if (/full/.test(xhr.responseText || "")){
+        carAddMsg("err", "✗ 轮播槽已满（到轮播设置里删几张再试）");
+      } else {
+        carAddMsg("err", "✗ 设备未接受加入轮播（" + (xhr.responseText || "HTTP 200").slice(0, 40) + "）");
+      }
+    } else {
+      var t = (xhr.responseText || "").slice(0, 40);
+      carAddMsg("err", "✗ 加入轮播失败（HTTP " + xhr.status + (t ? " " + t : "") + "）");
+    }
+  };
+  xhr.ontimeout = function(){ done(); carAddMsg("err", "✗ 上传超时，请重试"); };
+  xhr.onerror = function(){ done(); carAddMsg("err", "✗ 网络错误：请确认已连接设备热点"); };
+  xhr.send(body);
+}
+
+/* R2.6.0：RSS 订阅功能已整体删除（设备端与页面端均移除） */
+
+
+/* ---------- 日历自动改日期（R1.5.0，功能1）----------
+   设备只认「墙上日期」、不认时区：页面把手机屏幕上的日历读数打包成
+   t = Date.UTC(年,月,日,时,分,秒)/1000（即「把本地时间当 UTC 的秒数」）推给固件，
+   固件一律 gmtime_r() 还原 —— 还原出来的就是用户看到的那个日期，固件侧零时区、
+   零换日算法。之后设备靠 RTC 走时（跨深睡有效）每天到换日时刻自己醒来上屏、回深睡，
+   全程不起 WiFi。掉电重上电 RTC 回到 1970：固件不会拿 1970 上屏，页面启动时补一次同步。 */
+var CAL_WD = ["日", "一", "二", "三", "四", "五", "六"];
+var calLast = null;    /* 最近一次回读到的日历配置 {on, tod_s}：避免无变化保存撞 400 "no changes" */
+var calState = null;   /* 最近一次回读到的完整状态（synced / next_in_s）：回显与守卫的唯一依据 */
+var calBusy = false;   /* 存配置 / 立即上屏互斥 */
+/* R3.5.0：设备当前天气经纬度（度），从 /api/time 回读；用于「保存日历设置」时判断
+   坐标是否变化并随日历配置一起写入设备（原来只在 change 事件里存浏览器，没推设备）。 */
+var calLastWLat = null, calLastWLon = null;
+
+/* R3.4.0：换日时刻改成「时 / 分」两个小号数字框（原生 time 控件在手机上会弹整个转盘）。 */
+function calTodSec(){
+  if (!$("calTodH") || !$("calTodM")) return null;
+  var rh = String($("calTodH").value == null ? "" : $("calTodH").value).trim();
+  var rm = String($("calTodM").value == null ? "" : $("calTodM").value).trim();
+  if (rh === "" || rm === "") return null;
+  if (!/^\d{1,2}$/.test(rh) || !/^\d{1,2}$/.test(rm)) return null;
+  var h = +rh, mi = +rm;
+  if (h > 23 || mi > 59) return null;
+  return h * 3600 + mi * 60;
+}
+function calSetTod(sec){
+  var s = clamp(Math.floor(+sec || 0), 0, 86399);
+  if ($("calTodH")) $("calTodH").value = Math.floor(s / 3600);
+  if ($("calTodM")) $("calTodM").value = Math.floor(s % 3600 / 60);
+}
+function secToTod(sec){
+  var s = clamp(Math.floor(+sec || 0), 0, 86399);
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return p(Math.floor(s / 3600)) + ":" + p(Math.floor(s % 3600 / 60));
+}
+function calTake(j){
+  calState = j;
+  calLast = { on: !!j.on, tod_s: +j.tod_s || 0 };
+  /* R2.5.9：9 项四色（0黑/1白/2黄/3红）回读同步进 UI（老固件没有这些字段则不动） */
+  CAL_C_FIELDS.forEach(function(f){
+    calLast[f[1]] = (j[f[1]] == null) ? null : clamp(+j[f[1]] || 0, 0, 3);
+    if (j[f[1]] == null) return;
+    var k = clamp(+j[f[1]] || 0, 0, 3);
+    var sel = $(f[0]); if (!sel) return;
+    sel.value = String(k);
+    if (sel.selectedIndex < 0) sel.selectedIndex = k;   /* R3.3.0：值→下标兜底，防空白 */
+    algoSync(f[0]);                                     /* 立即刷新紧凑按钮文字 */
+  });
+  if (j.tod_s != null && document.activeElement !== $("calTodH")
+      && document.activeElement !== $("calTodM")) calSetTod(j.tod_s);
+  /* R3.1.0：天气开关 + 经纬度 + 设备自主拉取状态，全部回读自设备。 */
+  /* R3.3.0：天气显示改为常开（页面不再有开关）；设备端 w_on 由保存/推送时置 1。 */
+  cfg.calWOn = true;
+  if (j.w_lat != null && isFinite(+j.w_lat)){
+    var la = (+j.w_lat) / 1e7;
+    if (Math.abs(la) <= 90){
+      cfg.calWLat = la; calLastWLat = la;
+      if (document.activeElement !== $("calWLat")) $("calWLat").value = la.toFixed(2);
+    }
+  }
+  if (j.w_lon != null && isFinite(+j.w_lon)){
+    var lo = (+j.w_lon) / 1e7;
+    if (Math.abs(lo) <= 180){
+      cfg.calWLon = lo; calLastWLon = lo;
+      if (document.activeElement !== $("calWLon")) $("calWLon").value = lo.toFixed(2);
+    }
+  }
+  /* 设备存的 15 天预报（w15 = "date0,c0,..|lo0,..|hi0,.."，温度为 ×10 整数），
+     重建 weather.days —— 页面预览显示的就是设备上真实存着、将要上屏的数据。 */
+  if (j.w15 && typeof j.w15 === "string" && j.w15.indexOf("|") > 0){
+    var seg = j.w15.split("|");
+    var head = (seg[0] || "").split(",");
+    var date0 = +head[0] || 0;
+    var cs = head.slice(1), los = (seg[1] || "").split(","), his = (seg[2] || "").split(",");
+    var days = [];
+    for (var i = 0; i < cs.length && i < 15; i++){
+      var ymd = date0 + i; /* yyyymmdd 逐日 +1 在跨月不严谨，仅用于定位；角标按公历重算 */
+      var yi = Math.floor(date0 / 10000), mi = Math.floor((date0 % 10000) / 100), di = date0 % 100;
+      var dt = new Date(Date.UTC(yi, mi - 1, di + i));
+      days.push({
+        ymd: dt.getUTCFullYear() * 10000 + (dt.getUTCMonth() + 1) * 100 + dt.getUTCDate(),
+        code: +cs[i] || 0,
+        lo: (+los[i] || 0) / 10,
+        hi: (+his[i] || 0) / 10
+      });
+    }
+    if (days.length){ weather.valid = true; weather.days = days; }
+  }
+  /* R3.2.0：回读最近成功时刻与失败码，状态栏明确显示「更新于 HH:MM」或「获取失败·原因」。 */
+  weather.ts = (j.w_ts != null) ? (+j.w_ts) : 0;
+  weather.fail = (j.w_fail != null) ? (+j.w_fail) : 0;
+  var wm = $("calWmsg");
+  if (wm && j.w_on){
+    var updTxt = "";
+    if (weather.ts > 0){
+      var du = new Date(weather.ts * 1000);
+      updTxt = " 更新于 " + ("0"+du.getHours()).slice(-2) + ":" + ("0"+du.getMinutes()).slice(-2);
+    }
+    if (weather.valid && weather.days.length){
+      var td = weather.days[0];
+      wm.textContent = "✓ 获取成功" + updTxt + " · 今日 " + wmoText(td.code)
+                     + " " + td.lo.toFixed(0) + "°/" + td.hi.toFixed(0) + "°";
+      wm.style.color = "#2f7d4f";
+    } else {
+      var why = "获取天气失败";
+      if (weather.fail === 3) why = "获取天气失败 · 设备未连WiFi";
+      else if (weather.fail === 4) why = "获取天气失败 · 设备未校时";
+      else if (weather.fail === 5) why = "获取天气失败 · 网络/解析错误";
+      wm.textContent = "✗ " + why + "（联网后自动重试）";
+      wm.style.color = "#b0392f";
+    }
+  }
+}
+/* R2.5.9：整屏月历深色大字版式 —— 9 项颜色（0黑/1白/2黄/3红），
+   页面预览与固件渲染共用同一套参数；字体保持固件原样不更改。 */
+var CAL_C_FIELDS = [
+  ["calCbg","cbg"],["calCmon","cmon"],["calCday","cday"],
+  ["calClun","clun"],["calCgrid","cgrid"],["calChol","chol"],
+  ["calCtoday","ctoday"],["calCyi","cyi"],["calCji","cji"],["calCedge","cedge"]
+];
+var CAL_C_NAMES = ["黑","白","黄","红"];
+/* 启动时给 9 个下拉填上四色选项（默认值与固件 NVS 默认一致） */
+(function(){
+  CAL_C_FIELDS.forEach(function(f){
+    var sel = $(f[0]); if (!sel) return;
+    for (var i = 0; i < 4; i++){
+      var o = document.createElement("option");
+      o.value = String(i); o.textContent = CAL_C_NAMES[i];
+      sel.appendChild(o);
+    }
+    var dv = clamp(+(cfg["cal" + f[1].charAt(0).toUpperCase() + f[1].slice(1)] || 0) || 0, 0, 3);
+    sel.value = String(dv);
+    if (sel.selectedIndex < 0) sel.selectedIndex = dv;   /* R3.3.0：兜底，绝不出现空白下拉 */
+  });
+})();
+function calColorsFromUI(){
+  var o = {};
+  CAL_C_FIELDS.forEach(function(f){ o[f[1]] = clamp(($(f[0]).value | 0), 0, 3); });
+  return o;
+}
+function calStyleEq(a, b){
+  return CAL_C_FIELDS.every(function(f){ return a[f[1]] === b[f[1]]; });
+}
+/* ===== R3.1.0 天气：设备自主联网拉 Open-Meteo daily 15 天，页面只配置 + 回读 ===== */
+/* weather.days[i] = {ymd:20261214, code:2, lo:3.0, hi:12.0}（lo/hi 单位 ℃，浮点）
+   数据来源：设备 GET /api/time 回显的 w15 串（calTake 重建），不再是浏览器 fetch。 */
+var weather = { valid: false, days: [] };
+function wmoText(code){
+  if (code === 0) return "晴";
+  if (code === 1 || code === 2) return "多云";
+  if (code === 3) return "阴";
+  if (code === 45 || code === 48) return "雾";
+  if (code >= 51 && code <= 57) return "毛毛雨";
+  if (code >= 61 && code <= 65) return "雨";
+  if (code >= 66 && code <= 67) return "冻雨";
+  if (code >= 71 && code <= 77) return "雪";
+  if (code >= 80 && code <= 82) return "阵雨";
+  if (code >= 85 && code <= 86) return "阵雪";
+  if (code >= 95) return "雷阵雨";
+  return "晴";
+}
+/* 2 字天气简称（与固件 neo_weather_short 一致，每格角标用） */
+function wmoShort(code){
+  if (code === 0) return "晴";
+  if (code === 1 || code === 2) return "多云";
+  if (code === 3) return "阴";
+  if (code === 45 || code === 48) return "雾";
+  if (code >= 51 && code <= 57) return "细雨";
+  if (code >= 61 && code <= 65) return "下雨";
+  if (code >= 66 && code <= 67) return "冻雨";
+  if (code >= 71 && code <= 77) return "落雪";
+  if (code >= 80 && code <= 82) return "阵雨";
+  if (code >= 85 && code <= 86) return "阵雪";
+  if (code >= 95) return "雷雨";
+  return "晴";
+}
+function isoToYmd(s){  /* "2026-12-14" -> 20261214 */
+  if (!s || s.length < 10) return 0;
+  var p = s.split("-");
+  return (+p[0]) * 10000 + (+p[1]) * 100 + (+p[2]);
+}
+/* 按公历日期取当天预报（角标用）；找不到返回 null */
+function weatherAt(y, mo, d){
+  var ymd = y * 10000 + mo * 100 + d;
+  for (var i = 0; i < weather.days.length; i++)
+    if (weather.days[i].ymd === ymd) return weather.days[i];
+  return null;
+}
+/* R3.1.0：天气由设备自主联网拉取（浏览器不再 fetch Open-Meteo）。
+   页面只做两件事：① 把开关/经纬度写进设备（weatherPush）；
+   ② 点「立即刷新」时让设备拉一次（fetch=1），再回读设备结果。
+   weatherPush(bodyExtra) 把配置发给设备的 /api/calendar/weather。 */
+function weatherPush(bodyExtra){
+  if (LOCAL_PREVIEW) return Promise.resolve(null);
+  var lat = parseFloat($("calWLat").value), lon = parseFloat($("calWLon").value);
+  if (!isFinite(lat) || Math.abs(lat) > 90) lat = 39.9;
+  if (!isFinite(lon) || Math.abs(lon) > 180) lon = 116.4;
+  var body = "on=1"      /* R3.3.0：天气常开（页面无开关） */
+           + "&wlat=" + Math.round(lat * 1e7)
+           + "&wlon=" + Math.round(lon * 1e7)
+           + (bodyExtra || "");
+  return fetch(api("/api/calendar/weather"), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body
+  }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+}
+/* 让设备自己拉一次天气。silent=启动时不打扰。
+   设备端是异步任务，POST 后延时回读 /api/time 拿结果。 */
+function weatherFetch(silent){
+  if (LOCAL_PREVIEW){ if (!silent) saveState("calWmsg","warn","⚠ 本地预览：天气由设备联网获取"); return; }
+  var lat = parseFloat($("calWLat").value), lon = parseFloat($("calWLon").value);
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180){
+    saveState("calWmsg","err","✗ 经纬度不合法"); return;
+  }
+  if (!silent) saveState("calWmsg","busy","已通知设备联网获取天气…");
+  weatherPush("&fetch=1").then(function(){
+    /* 设备后台 HTTPS 拉取通常 2~8 秒，延时回读一次（只发一次请求，不轮询）。 */
+    setTimeout(calRefresh, 6000);
+  });
+}
+$("calWLat").addEventListener("change", function(){
+  cfg.calWLat = parseFloat(this.value) || 39.9; saveCfg();
+});
+$("calWLon").addEventListener("change", function(){
+  cfg.calWLon = parseFloat(this.value) || 116.4; saveCfg();
+});
+$("calWNow").addEventListener("click", function(){ weatherFetch(false); });
+(function(){   /* 天气 UI 初值回填 */
+  if (isFinite(+cfg.calWLat)) $("calWLat").value = (+cfg.calWLat).toFixed(2);
+  if (isFinite(+cfg.calWLon)) $("calWLon").value = (+cfg.calWLon).toFixed(2);
+})();
+/* 时区偏移读设备回报值（东为正，支持半小时），页面不自己猜。 */
+function fmtTz(min){
+  var m = Math.trunc(+min || 0), a = Math.abs(m);
+  return "UTC" + (m < 0 ? "-" : "+") + Math.floor(a / 60)
+    + (a % 60 ? ":" + (a % 60 < 10 ? "0" : "") + (a % 60) : "");
+}
+/* 三处回显只转述设备自己的读数（GET /api/time 的 synced / next_in_s / sntp_at），页面不推算。 */
+function calShowState(j){
+  var now = $("calNow"), next = $("calNext"), sn = $("calSntp");
+  if (!now || !next) return;
+  now.style.color = ""; next.style.color = "";
+  if (sn) sn.style.color = "";
+  if (!j){ now.textContent = "—"; next.textContent = "—"; if (sn) sn.textContent = "—"; return; }
+  if (!j.synced){
+    now.textContent = "⚠ 未同步（设备掉过电）";
+    now.style.color = "#a5701a";
+  } else {
+    now.textContent = j.y + "年" + j.m + "月" + j.d + "日 星期" + CAL_WD[clamp(+j.wd || 0, 0, 6)];
+  }
+  if (sn){
+    var tz = fmtTz(j.tz_min);
+    if (j.tz_min == null && j.sntp_at == null) sn.textContent = "此设备固件不含自动校时（需 R1.5.2 及以上）";
+    else if (!j.on) sn.textContent = tz + " · 日历关着时不自动校时";
+    else if (!(+j.sntp_at > 0)){
+      sn.textContent = tz + " · 尚未自动校时（下次醒来时补）";
+      sn.style.color = "#a5701a";
+    } else {
+      var age = (+j.mono || 0) - (+j.sntp_at || 0);
+      sn.textContent = tz + " · " + (age < 90 ? "刚刚自动校过时" : fmtIn(age) + "前自动校过时");
+    }
+  }
+  if (!j.on){ next.textContent = "自动改日期已关闭"; return; }
+  if (!j.synced){
+    /* R1.5.3：没校上时 next_in_s 的含义换成「距下次自己醒来重试校时」（退避窗口），
+       不再是「距换日时刻」—— 这一行必须据此改口，否则用户以为设备罢工了。
+       旧固件（无 ntp_try 字段）不排期，退回 R1.5.2 的说法。 */
+    var rt = +j.next_in_s || 0;
+    if (j.ntp_try == null) next.textContent = "⚠ 日期没同步时不会自动改日期";
+    else if (rt) next.textContent = "⚠ 日期未同步 · 约 " + fmtIn(rt) + "后自己再试校时"
+         + (+j.ntp_try > 1 ? "（已连续失败 " + j.ntp_try + " 次）" : "");
+    else next.textContent = "⚠ 日期未同步 · 没配「启用联网」，不会自动改日期";
+    next.style.color = "#a5701a"; return;
+  }
+  var nt = +j.next_in_s || 0;
+  if (!nt){ next.textContent = "⚠ 设备未排期，刷新页面重试"; next.style.color = "#a5701a"; return; }
+  /* next_in_s = 1 是固件的「已到期」标记，不是还剩 1 秒。 */
+  next.textContent = (nt <= 1 ? "已到换日点" : "约 " + fmtIn(nt) + "后") + "（每天 " + secToTod(j.tod_s) + "）";
+}
+function calWallPack(){
+  var n = new Date();
+  return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(),
+                             n.getHours(), n.getMinutes(), n.getSeconds()) / 1000);
+}
+/* silent = 页面启动时的补同步：只更新回显，不弹提示。 */
+function calPush(silent){
+  if (LOCAL_PREVIEW){
+    if (!silent) saveState("calmsg", "warn", "⚠ 本地预览（未连设备）：日期未写入设备");
+    return Promise.resolve(null);
+  }
+  if (!silent) saveState("calmsg", "busy", "同步中…");
+  return fetch(api("/api/time"), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "t=" + calWallPack() + "&tz_min=" + (-new Date().getTimezoneOffset())
+  }).then(function(r){
+    if (!r.ok) throw { code: r.status, text: "" };
+    return r.json();
+  }).then(function(j){
+    calTake(j); calShowState(j);
+    if (!silent){
+      if (!j.synced) saveState("calmsg", "err", "✗ 同步失败：设备未接受这个日期，请重试");
+      else saveState("calmsg", "ok", "✓ 已同步为 " + j.y + "年" + j.m + "月" + j.d + "日"
+        + (j.tz_min == null ? "" : " · 时区 " + fmtTz(j.tz_min) + " 已写入（自动校时用）"));
+    }
+    return j;
+  }).catch(function(e){
+    if (silent) return null;
+    saveState("calmsg", "err", (e && e.code === 404)
+      ? "✗ 设备固件不含日历功能（需 R1.5.0+ 固件）"
+      : "✗ 同步失败：连接中断，请重试");
+    return null;
+  });
+}
+var calReread = false;   /* 每次开页只补读一次，见下面 setTimeout 的注释 */
+function calRefresh(){
+  var sn = $("calSntp");
+  if (LOCAL_PREVIEW){
+    calState = null; calLast = null;
+    $("calNow").textContent = "本地预览（未连设备）";
+    $("calNext").textContent = "本地预览（未连设备）";
+    if (sn) sn.textContent = "本地预览（未连设备）";
+    return;
+  }
+  fetch(api("/api/time?t=" + Date.now()))
+    .then(function(r){ if (!r.ok) throw { code: r.status }; return r.json(); })
+    .then(function(j){
+      calTake(j); calShowState(j);
+      /* R3.1.0：日历开着且已校时 → 拉设备真实渲染帧覆盖预览（所见即所得）。 */
+      if (j.on && j.synced) drawCalPreviewFromDevice();
+      /* 开机后 SNTP 落地要几秒：那一刻读到的是中间态（synced=0 / sntp_at=0），
+         不补读就会一直显示「尚未自动校时」。只补一次，不做轮询 —— 每次请求都会
+         让设备 power_activity()，轮询会把深睡彻底废掉。 */
+      if (!calReread && j.on && !(+j.sntp_at > 0)) {
+        calReread = true; setTimeout(calRefresh, 12000);
+      }
+      if (!j.synced) return calPush(true);   /* 掉电后自动补一次，不用用户找按钮 */
+    })
+    .catch(function(e){
+      calState = null; calLast = null;
+      $("calNow").textContent = (e && e.code === 404)
+        ? "此设备固件不含日历功能（需 R1.5.0 及以上）"
+        : "读取失败：设备未响应，刷新重试";
+      $("calNext").textContent = "—";
+      if (sn) sn.textContent = "—";
+    });
+}
+
+$("calSaveCfg").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){
+    saveState("calcfgmsg", "warn", "⚠ 本地预览（未连设备）：只在本页生效，未写入设备"); return;
+  }
+  if (calBusy) return;
+  var wantOn = 1;   /* R3.3.0：自动改日期常开（页面无勾选框） */
+  var wantTod = calTodSec();
+  if (wantTod === null){
+    saveState("calcfgmsg", "err", "✗ 换日时刻请填 0~23 时、0~59 分（默认 0 时 1 分）"); return;
+  }
+  /* R3.5.0：天气坐标也算日历设置的一项，随「保存日历设置」一起写设备。先校验。 */
+  var wantLat = parseFloat($("calWLat").value), wantLon = parseFloat($("calWLon").value);
+  if (!isFinite(wantLat) || Math.abs(wantLat) > 90 || !isFinite(wantLon) || Math.abs(wantLon) > 180){
+    saveState("calcfgmsg", "err", "✗ 天气经纬度不合法（纬度 -90~90，经度 -180~180）"); return;
+  }
+  var wChanged = (calLastWLat == null || calLastWLon == null ||
+                  Math.abs(wantLat * 1e7 - Math.round(calLastWLat * 1e7)) > 1e4 ||
+                  Math.abs(wantLon * 1e7 - Math.round(calLastWLon * 1e7)) > 1e4);
+  /* 设备对「刚被打开的日历」会立刻把当天夺回屏上，页面要照实说，不能只说「已保存」。 */
+  var turnedOn = !!wantOn && !!calLast && !calLast.on;
+  /* R2.5.9：9 项四色一并保存；on/tod 未变但颜色变了也要发（老守卫只看 on/tod）。 */
+  var st = calColorsFromUI();
+  var cfgChanged = !(calLast && calLast.on === !!wantOn && calLast.tod_s === wantTod &&
+                     calLast.cbg != null && calStyleEq(calLast, st));
+  /* 与设备当前一致时固件会回 400 "no changes"（会被错译成断连）——就地确认，不发请求。
+     R3.5.0：坐标变化也要发请求（weather 接口），所以不再整体早退。 */
+  if (!cfgChanged && !wChanged){
+    saveState("calcfgmsg", "ok", "✓ 设置未变化，无需保存"); return;
+  }
+  calBusy = true;
+  saveState("calcfgmsg", "busy", "保存中…");
+  var cqs = CAL_C_FIELDS.map(function(f){ return f[1] + "=" + st[f[1]]; }).join("&");
+  /* ① 日历配置（on/tod/颜色）。cfg 没变就不发；变了才发，400 no changes 当作成功。 */
+  var pCfg = cfgChanged ? fetch(api("/api/calendar/cfg"), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "on=" + wantOn + "&tod_s=" + wantTod + "&" + cqs
+  }).then(function(r){
+    if (r.status === 404) throw { code: 404 };
+    if (!r.ok) return r.text().then(function(t){
+      if (r.status === 400 && /no changes/.test(t || "")) return null;
+      throw { code: r.status, text: t || "" };
+    });
+    return r.json();
+  }) : Promise.resolve(null);
+
+  pCfg.then(function(j){
+    /* ② R3.5.0：天气坐标随日历一起写设备。坐标变了才写；带 fetch=1 让设备立即用新坐标
+       拉一次天气（坐标改了却还显示旧位置的天气，用户会以为没保存）。 */
+    if (!wChanged) return j;
+    return weatherPush("&fetch=1").then(function(wj){
+      if (wj){ calLastWLat = wantLat; calLastWLon = wantLon; }
+      return j;
+    });
+  }).then(function(j){
+    calBusy = false;
+    if (j){
+      calTake(j); calShowState(j);
+      if (!!j.on !== !!wantOn || +j.tod_s !== wantTod){
+        saveState("calcfgmsg", "warn", "⚠ 日历回读不一致（on=" + j.on + " tod_s=" + j.tod_s
+          + "）—— 请刷新核对");
+      } else if (!j.synced){
+        saveState("calcfgmsg", "warn", "⚠ 已保存，但设备日期还没同步（掉过电）—— 点「同步今天日期」立刻补；"
+          + "开着「启用联网」时它下次醒来也会自己校时");
+      } else {
+        saveState("calcfgmsg", "ok", "✓ 已保存 · 每天 " + secToTod(wantTod) + " 自动上屏"
+          + (turnedOn ? " · 今天这张正在上屏（约 15~25 秒）" : "")
+          + (j.car_off ? " · 相册轮播已自动关闭（这块屏交给日历）" : ""));
+      }
+      if (j.car_off) carRefresh();
+      if (j.on && j.synced) setTimeout(drawCalPreviewFromDevice, 300);
+    } else {
+      /* cfg 没变、只存了坐标，或 cfg 回 400 no changes。 */
+      saveState("calcfgmsg", "ok", "✓ 日历设置已保存"
+        + (wChanged ? " · 天气坐标已写入设备并更新" : ""));
+    }
+    if (wChanged){
+      /* cfg 回读 j 不含新坐标，calTake(j) 会把输入框覆盖回旧值 —— 这里回填刚写入的，
+         避免「明明存了、框里却显示旧坐标」的误导。 */
+      $("calWLat").value = wantLat.toFixed(2);
+      $("calWLon").value = wantLon.toFixed(2);
+      if (!/失败|未连|未校时/.test($("calWmsg").textContent)){
+        saveState("calWmsg", "ok", "✓ 天气坐标 " + wantLat.toFixed(2) + " / " + wantLon.toFixed(2)
+          + " 已随日历保存，设备正在联网更新");
+      }
+    }
+  }).catch(function(e){
+    calBusy = false;
+    if (e && e.code === 404){
+      saveState("calcfgmsg", "err", "✗ 设备固件不含日历功能（需 R1.5.0+ 固件）"); return;
+    }
+    saveState("calcfgmsg", "err", "✗ 保存失败：连接中断，请重试");
+  });
+});
+
+$("calSync").addEventListener("click", function(){ calPush(false); });
+
+$("calShow").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){
+    saveState("calmsg", "warn", "⚠ 本地预览（未连设备）：无法上屏"); return;
+  }
+  if (calBusy) return;
+  if (calState && !calState.synced){
+    saveState("calmsg", "err", "✗ 设备日期还没同步：先点「同步今天日期」"); return;
+  }
+  calBusy = true;
+  $("calShow").disabled = true;
+  saveState("calmsg", "busy", "已提交，屏幕整屏刷新约 15~25 秒…");
+  fetch(api("/api/calendar/show"), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: ""
+  }).then(function(r){
+    if (r.status === 404) throw { code: 404, text: "" };
+    if (!r.ok) return r.text().then(function(t){ throw { code: r.status, text: t || "" }; });
+    return r.json();
+  }).then(function(j){
+    calBusy = false; $("calShow").disabled = false;
+    if (j){ calTake(j); calShowState(j); }
+    saveState("calmsg", "ok", "✓ 日历刷新已开始（约 15~25 秒，期间页面操作会变慢）");
+  }).catch(function(e){
+    calBusy = false; $("calShow").disabled = false;
+    saveState("calmsg", "err",
+      (e && e.code === 404) ? "✗ 设备固件不含日历功能（需 R1.5.0+ 固件）"
+      : (e && /clock not set/.test(e.text || "")) ? "✗ 设备日期还没同步：先点「同步今天日期」"
+      : "✗ 上屏失败：设备未接受，请重试");
+  });
+});
+
+
+/* ---------- 维护 ---------- */
+/* R2.7.0: OTA firmware upload removed - wired flashing only. */
+$("clearBtn").addEventListener("click", function(){
+  saveState("clrmsg", "busy", "清理中（约 40~60 秒）…");
+  fetch(api("/api/clear?cycles=2"), { method: "POST" }).then(function(r){
+    if (!r.ok) throw 0;
+    saveState("clrmsg", "ok", "✓ 残影清理完成");
+  }).catch(function(){ saveState("clrmsg", "err", "✗ 清理失败，请重试"); });
+});
+/* R2.6.0：网络页入口 —— 回图文页 / 清理残影 */
+/* R3.4.0：网络页「上屏入口」整段删除（上屏 / 传图在图文页，残影清理在 ⚙ 设置里）。 */
+$("factory").addEventListener("click", function(){
+  if (!confirm("恢复出厂设置？热点与全部设置会清除。")) return;
+  saveState("facmsg", "busy", "恢复中…");
+  fetch(api("/api/factory"), { method: "POST" }).then(function(r){
+    if (!r.ok) throw 0;
+    saveState("facmsg", "ok", "✓ 已恢复出厂，设备重启中…");
+  }).catch(function(){
+    /* 固件先应答 "OK" 再重启（main.c factory_handler），收不到应答多为重启竞态或热点已断。 */
+    saveState("facmsg", "warn", "⚠ 没收到应答：设备可能正在重启，稍后刷新页面核对；若无反应请重试");
+  });
+});
+/* ---------- R3.2.0：RSS 自主订阅（设备直连，与日历/轮播互斥） ---------- */
+var rssState = null, rssPollTimer = null;
+function rssFmtTs(ts){
+  if (!ts) return "—";
+  var d = new Date(ts * 1000);
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  /* 设备 wall epoch 是「把本地墙上读数当 UTC 打包」，所以按 UTC 字段还原 */
+  return (d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " +
+         p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+}
+function rssNextText(s){
+  if (!s) return "—";
+  if (s < 60) return "不到 1 分钟";
+  var m = Math.round(s / 60);
+  if (m < 60) return m + " 分钟";
+  var h = Math.floor(m / 60), r = m % 60;
+  return h + " 小时" + (r ? " " + r + " 分钟" : "");
+}
+function rssFailText(f){
+  if (f === 1) return "未配置订阅源";
+  if (f === 3) return "设备未连上 WiFi（先在设置里配 STA）";
+  if (f === 5) return "拉取或解析失败（换个源或稍后再试）";
+  return "未知错误";
+}
+/* R3.3.0：周期输入（小号居中输入框，小时 + 分钟） */
+function rssIntSec(){
+  var h = +($("rssIntH") && $("rssIntH").value) || 0;
+  var m = +($("rssIntM") && $("rssIntM").value) || 0;
+  return Math.round(Math.max(0, h) * 3600 + Math.max(0, m) * 60);
+}
+function rssSetInt(sec){
+  sec = Math.max(0, +sec || 0);
+  if ($("rssIntH")) $("rssIntH").value = Math.floor(sec / 3600);
+  if ($("rssIntM")) $("rssIntM").value = Math.floor((sec % 3600) / 60);
+}
+function rssRender(j, syncFeeds){
+  rssState = j;
+  var ta = $("rssFeeds");
+  if (ta && (syncFeeds || document.activeElement !== ta)) ta.value = j.feeds || "";
+  var tg = $("rssToggle");
+  if (tg){
+    tg.classList.toggle("on", !!j.on);
+    tg.setAttribute("aria-pressed", j.on ? "true" : "false");
+    if ($("rssToggleTxt")) $("rssToggleTxt").textContent = j.on ? "已开启" : "未开启";
+  }
+  if (document.activeElement !== $("rssIntH") && document.activeElement !== $("rssIntM"))
+    rssSetInt(j.int_s != null ? j.int_s : 3600);
+  var sv = $("rssSaved");
+  if (sv){
+    var fs = (j.feeds || "").split("\n").map(function(x){ return x.trim(); })
+              .filter(function(x){ return !!x; });
+    if (!fs.length){ sv.className = "rssSaved none"; sv.textContent = "（空）还没有保存订阅源"; }
+    else {
+      sv.className = "rssSaved";
+      sv.textContent = "";
+      fs.forEach(function(u, i){
+        var d = document.createElement("div");
+        d.textContent = (i + 1) + ". " + u;
+        sv.appendChild(d);
+      });
+    }
+  }
+  var st = $("rssStatus");
+  if (st){
+    var parts = [];
+    if (!j.nfeeds) parts.push("尚未配置订阅源");
+    else if (j.on) parts.push("已开启" + (j.int_s ? " · 下次约 " + rssNextText(j.next_in_s) + "后" : " · 未设自动周期"));
+    else parts.push("未开启（只保存订阅源，不自动上屏）");
+    if (j.last_ts) parts.push("上次 " + rssFmtTs(j.last_ts) + (j.last_ok ? " ✓ 成功" : " ✗ " + rssFailText(j.fail)));
+    else if (j.fail) parts.push("上次 ✗ " + rssFailText(j.fail));
+    if (j.busy) parts.push("正在拉取…");
+    st.textContent = parts.join(" · ");
+  }
+  var box = $("rssTitles");
+  if (box){
+    box.innerHTML = "";
+    if (j.last_ok && j.titles && j.titles.length){
+      for (var i = 0; i < j.titles.length; i++){
+        if (!j.titles[i]) continue;
+        var d = document.createElement("div");
+        d.className = "hint";
+        d.style.margin = "4px 0";
+        d.textContent = (i + 1) + ". " + j.titles[i];
+        box.appendChild(d);
+      }
+    }
+  }
+}
+function rssLoad(syncFeeds){
+  if (LOCAL_PREVIEW) return Promise.resolve(null);
+  return fetch(api("/api/rss/state?t=" + Date.now())).then(function(r){
+    if (!r.ok) throw { code: r.status };
+    return r.json();
+  }).then(function(j){
+    rssRender(j, syncFeeds);
+    return j;
+  }).catch(function(e){
+    if (e && e.code === 404) saveState("rssFeedsMsg", "warn", "⚠ 需 R3.3.0 固件（当前固件不含 RSS）");
+    return null;
+  });
+}
+/* R3.4.0：RSS 写操作统一入口 —— 先 POST（带 body / 表单），没走通再自动回退 GET 别名。
+   GET 别名把参数放进查询串，绕开请求体，任何拦截 POST body 的环境都能落库。
+   返回 {ok,status,text,via}，不抛异常；页面据此显示「HTTP 状态 + 设备原话」，不再一句含糊的失败。 */
+function rssWrite(path, opt){
+  opt = opt || {};
+  function req(url, opts){
+    return new Promise(function(resolve, reject){
+      var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+      var tmr = setTimeout(function(){ if (ctl) ctl.abort(); }, opt.timeout || 9000);
+      var o = Object.assign({ cache: "no-store" }, opts || {});
+      if (ctl) o.signal = ctl.signal;
+      fetch(url, o).then(function(r){
+        return r.text().then(function(t){
+          clearTimeout(tmr);
+          resolve({ ok: r.ok, status: r.status, text: t || "" });
+        });
+      }).catch(function(err){ clearTimeout(tmr); reject(err); });
+    });
+  }
+  function doPost(){
+    var headers = {};
+    if (opt.body != null) headers["Content-Type"] = opt.ctype || "application/x-www-form-urlencoded";
+    var o = { method: "POST", headers: headers };
+    if (opt.body != null) o.body = opt.body;
+    return req(api(path), o).then(function(x){ x.via = "post"; return x; });
+  }
+  function doGet(){
+    var q = opt.qs ? ("?" + opt.qs) : ("?_=" + Date.now());
+    return req(api(path + q), { method: "GET" }).then(function(x){ x.via = "get"; return x; });
+  }
+  return doPost().then(function(x){
+    if (x.ok || x.status === 400 || x.status === 409) return x;   /* 业务错误，不必回退 */
+    return doGet().catch(function(){ return x; });
+  }).catch(function(){
+    return doGet();   /* POST 压根没走通（超时/连接中断）→ 换 GET 再试一次 */
+  });
+}
+function rssWhy(x){
+  if (!x) return "（没有响应）";
+  if (x.status === 404) return "（HTTP 404：固件不含该接口）";
+  var t = (x.text || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  return "（HTTP " + x.status + (t ? "：" + t : "") + "）";
+}
+function rssNetWhy(e){
+  if (e && e.code) return "（HTTP " + e.code + (e.text ? "：" + String(e.text).slice(0, 40) : "") + "）";
+  return "（请求超时或连接中断：设备可能已休眠 / 热点已断开）";
+}
+if ($("rssSaveFeeds")) $("rssSaveFeeds").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){ saveState("rssFeedsMsg", "warn", "⚠ 本地预览：无法写设备"); return; }
+  var lines = ($("rssFeeds").value || "").split(/\n+/).map(function(x){ return x.trim(); })
+    .filter(function(x){ return /^https?:\/\//i.test(x); });
+  if (!lines.length){ saveState("rssFeedsMsg", "err", "✗ 至少填一个 http(s) 订阅地址"); return; }
+  if (lines.length > 4) lines = lines.slice(0, 4);
+  var text = lines.join("\n");
+  $("rssFeeds").value = text;
+  saveState("rssFeedsMsg", "busy", "保存中…");
+  rssWrite("/api/rss/feeds", {
+    body: text, ctype: "text/plain", qs: "u=" + encodeURIComponent(text)
+  }).then(function(x){
+    if (!x.ok){
+      saveState("rssFeedsMsg", "err", (x.status === 404)
+        ? "✗ 需 R3.4.0 固件（当前固件不含 RSS）" : "✗ 保存失败" + rssWhy(x));
+      return;
+    }
+    var j = null; try { j = JSON.parse(x.text || "{}"); } catch(e){}
+    var cnt = (j && j.count != null) ? j.count : lines.length;
+    if (cnt === 0){
+      saveState("rssFeedsMsg", "err", "✗ 设备没接受任何地址（每行都要 http(s):// 开头）");
+      return;
+    }
+    saveState("rssFeedsMsg", "ok", "✓ 已保存 " + cnt + " 个订阅源（断电不丢）");
+    rssLoad(true);
+  }).catch(function(e){
+    saveState("rssFeedsMsg", "err", "✗ 保存失败" + rssNetWhy(e));
+  });
+});
+/* 写 RSS 配置（开关 / 周期）：on=0|1&int_s=秒 */
+function rssPostCfg(on, int_s){
+  var qs = "on=" + on + "&int_s=" + int_s;
+  return rssWrite("/api/rss/cfg", { body: qs, ctype: "application/x-www-form-urlencoded", qs: qs })
+    .then(function(x){
+      if (x.status === 400) throw { code: 400, text: x.text || "" };
+      if (!x.ok) throw { code: x.status, text: x.text || "" };
+      try { return JSON.parse(x.text || "{}"); } catch(e){ throw { code: x.status, text: "bad json" }; }
+    });
+}
+/* R3.3.0：胶囊开关 —— 点一下立刻生效（灰 = 关 / 彩色 = 开），不用再点保存。 */
+if ($("rssToggle")) $("rssToggle").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){ saveState("rssMsg", "warn", "⚠ 本地预览：无法写设备"); return; }
+  var want = (rssState && rssState.on) ? 0 : 1;
+  var iv = rssIntSec();
+  if (iv < 900 || iv > 86400) iv = (rssState && rssState.int_s) ? +rssState.int_s : 3600;
+  saveState("rssMsg", "busy", "保存中…");
+  rssPostCfg(want, iv).then(function(j){
+    var extra = "";
+    if (j.cal_off) extra += "（已自动关闭日历）";
+    if (j.car_off) extra += "（已自动关闭轮播）";
+    saveState("rssMsg", "ok", "✓ 已保存：" + (j.on ? ("RSS 开启" + extra) : "RSS 关闭"));
+    rssLoad(true);
+  }).catch(function(e){
+    if (e && e.code === 400 && /no changes/.test(e.text || "")){
+      saveState("rssMsg", "ok", "设置未变化"); rssLoad(false); return;
+    }
+    saveState("rssMsg", "err", (e && e.code === 404) ? "✗ 需 R3.4.0 固件" : "✗ 保存失败" + rssNetWhy(e));
+  });
+});
+if ($("rssSaveCfg")) $("rssSaveCfg").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){ saveState("rssMsg", "warn", "⚠ 本地预览：无法写设备"); return; }
+  var iv = rssIntSec();
+  if (iv < 900 || iv > 86400){
+    saveState("rssMsg", "err", "✗ 周期请填 15 分钟 ~ 24 小时"); return;
+  }
+  var on = (rssState && rssState.on) ? 1 : 0;
+  saveState("rssMsg", "busy", "保存中…");
+  rssPostCfg(on, iv).then(function(j){
+    saveState("rssMsg", "ok", "✓ 已保存：每 " + rssNextText(j.int_s) + "更新一次");
+    rssLoad(false);
+  }).catch(function(e){
+    if (e && e.code === 400 && /no changes/.test(e.text || "")){
+      saveState("rssMsg", "ok", "设置未变化"); return;
+    }
+    if (e && e.code === 400 && /bad int_s/.test(e.text || "")){
+      saveState("rssMsg", "err", "✗ 周期不合法（15 分钟 ~ 24 小时）"); return;
+    }
+    saveState("rssMsg", "err", (e && e.code === 404) ? "✗ 需 R3.4.0 固件" : "✗ 保存失败" + rssNetWhy(e));
+  });
+});
+function rssTrigger(path, busyText){
+  if (LOCAL_PREVIEW){ saveState("rssMsg", "warn", "⚠ 本地预览：无法触发"); return; }
+  saveState("rssMsg", "busy", busyText);
+  rssWrite(path, { body: null, qs: "" }).then(function(x){
+    if (x.status === 409){
+      var t = (x.text || "").trim();
+      if (/off/.test(t)) saveState("rssMsg", "warn", "⚠ 先点上面的开关开启「RSS 自主订阅」");
+      else saveState("rssMsg", "warn", "⚠ 设备正在拉取，请稍候");
+      return;
+    }
+    if (!x.ok){
+      saveState("rssMsg", "err", (x.status === 404) ? "✗ 需 R3.4.0 固件" : "✗ 触发失败" + rssWhy(x));
+      return;
+    }
+    var tries = 0;
+    if (rssPollTimer) clearInterval(rssPollTimer);
+    rssPollTimer = setInterval(function(){
+      tries++;
+      rssLoad(false).then(function(j){
+        if (!j || !j.busy || tries >= 22){
+          clearInterval(rssPollTimer); rssPollTimer = null;
+          if (j && !j.busy){
+            if (j.last_ok) saveState("rssMsg", "ok", "✓ 已拉取 " + (j.titles ? j.titles.length : 0) + " 条标题并上屏");
+            else saveState("rssMsg", "err", "✗ " + rssFailText(j.fail));
+          }
+        }
+      });
+    }, 1500);
+  }).catch(function(e){
+    saveState("rssMsg", "err", "✗ 触发失败" + rssNetWhy(e));
+  });
+}
+if ($("rssPull")) $("rssPull").addEventListener("click", function(){
+  rssTrigger("/api/rss/pull", "已触发，设备正在联网拉取…（约 10~30 秒）");
+});
+/* R3.2.2：换下一个订阅源（等价机身按键「下一个源」） */
+if ($("rssNext")) $("rssNext").addEventListener("click", function(){
+  rssTrigger("/api/rss/next", "已触发换下一个源，设备正在联网拉取…（约 10~30 秒）");
+});
+
+$("saveOffline").addEventListener("click", function(){
+  /* R1.0.22：先克隆再清理运行时节点，避免离线包打开时
+     #ctrls 滑块、#tFont 字体选项被二次构建而翻倍 */
+  var root = document.documentElement.cloneNode(true);
+  var junk = root.querySelectorAll("#ctrls > *, #objLayer > *");
+  for (var i = 0; i < junk.length; i++) junk[i].parentNode.removeChild(junk[i]);
+  var fs = root.querySelector("#tFont"); if (fs) fs.innerHTML = "";
+  var th = root.querySelector("#thumb"); if (th) th.removeAttribute("src");
+  var mm = root.querySelector("#msg"); if (mm) { mm.textContent = ""; mm.className = ""; }
+  var html = "<!DOCTYPE html>\n" + root.outerHTML;
+  html = html.replace("</head>", "<script>window.MOINK_BASE=\"http://192.168.4.1\";<\/script></head>");
+  var blob = new Blob([html], { type: "text/html" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "墨印-离线客户端.html";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 10000);
+});
+
+
+/* R2.5.4：把原生 <select> 包成紧凑面板 —— 原生弹出层字体随系统放大且占满整屏，
+   这里改成两列小按钮、最高半屏；选完仍写回 select 并派发 change。 */
+var algoOpen = null, algoSyncMap = {};
+function algoSync(id){ if (algoSyncMap[id]) algoSyncMap[id](); }
+function compactAlgo(id){
+  var sel = $(id); if (!sel || sel.dataset.compact) return;
+  sel.dataset.compact = "1";
+  var wrap = document.createElement("span");
+  wrap.className = "algoWrap";
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(sel);
+  sel.style.display = "none";
+  var btn = document.createElement("button");
+  btn.type = "button"; btn.className = "algoBtn";
+  wrap.appendChild(btn);
+  var pop = document.createElement("div");
+  pop.className = "algoPop"; pop.hidden = true;
+  wrap.appendChild(pop);
+  function label(){
+    if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0;   /* R3.3.0：防空白 */
+    var o = sel.options[sel.selectedIndex];
+    btn.textContent = (o ? o.textContent : sel.value) + " ▾";
+  }
+  function build(){
+    pop.innerHTML = "";
+    Array.prototype.forEach.call(sel.options, function(o){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "algoOpt" + (o.value === sel.value ? " sel" : "");
+      b.textContent = o.textContent;
+      b.addEventListener("click", function(){
+        sel.value = o.value;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        pop.hidden = true; algoOpen = null; label();
+      });
+      pop.appendChild(b);
+    });
+  }
+  btn.addEventListener("click", function(e){
+    e.stopPropagation();
+    if (!pop.hidden){ pop.hidden = true; algoOpen = null; return; }
+    if (algoOpen && algoOpen !== pop) algoOpen.hidden = true;
+    build(); pop.hidden = false; algoOpen = pop;
+  });
+  document.addEventListener("click", function(e){
+    if (!wrap.contains(e.target)){ pop.hidden = true; if (algoOpen === pop) algoOpen = null; }
+  });
+  sel.addEventListener("change", label);
+  algoSyncMap[id] = label;
+  label();
+}
+
+/* ---------- 启动 ---------- */
+loadCfg();
+
+CTRL.forEach(function(c){ setCtrlVal(c, cfg[c.key]); });
+refreshInfo();
+loadSettings();
+/* R2.6.0：旧版本存的 todo/car contentTab 归回图文（对应 tab 已静态删除） */
+if (cfg.contentTab === "todo" || cfg.contentTab === "car"){ cfg.contentTab = "polaroid"; saveCfg(); }
+showPane(cfg.contentTab || "polaroid", true);
+
+/* R2.0.0：网络 tab UI 初始化 + 事件 */
+/* R2.5.7：轮播独立画质 UI 全部下线 —— 轮播画面直接复用拍照页全局 cfg 参数，
+   三处预览共用拍照预览。相关滑块 / 抖动下拉 / 独立预览 / 恢复默认按钮及其
+   carProcSyncUI/carProcCollect/carProcNum/carProcAutoPrev/carProcDraw 逻辑已删除。 */
+/* R2.5.6：所有 select 统一改紧凑小按钮面板（原生弹出层字体随系统放大占满屏）。
+   程序改 value 的场景用低频定时器把按钮文字对齐，避免显示滞后。 */
+["dmode","carModeSel","calCbg","calCmon","calCday","calClun","calCgrid","calCedge",
+ "calChol","calCtoday","calCyi","calCji","gcalPos","gcalAlign","sleepSel",
+ "wifiPwrSel","panelSel","a1Sel","rotateSel","keyAGpio","keyAFunc","keyBGpio","keyBFunc"]
+  .forEach(function(id){ if ($(id)) compactAlgo(id); });
+setInterval(function(){
+  for (var id in algoSyncMap){ try { algoSyncMap[id](); } catch(e){} }
+}, 800);
+
+/* R3.2.2：加入轮播改直传（画质区按钮接线见文件末尾 imageFlowInit） */
+
+
+/* R2.3.0 ①：功能栏固定常驻顶部（设置项已移除） */
+$("cvtabs").classList.add("dock-top");
+
+
+
+/* R2.5.0：实体按键设置（GPIO + 动作分配）与模拟点击 */
+function keyGpioOpts(el, defVal){
+  el.value = String(defVal == null ? -1 : defVal);
+}
+function keyLoad(){
+  if (LOCAL_PREVIEW) return;
+  fetch(api("/api/keys?t="+Date.now())).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(j){
+      keyGpioOpts($("keyAGpio"), j.a_gpio); $("keyAFunc").value = String(j.a_func != null ? j.a_func : 1);
+      keyGpioOpts($("keyBGpio"), j.b_gpio); $("keyBFunc").value = String(j.b_func != null ? j.b_func : 2);
+    }).catch(function(){
+      ["keyAGpio","keyAFunc","keyBGpio","keyBFunc","keySave"].forEach(function(id){ $(id).disabled = true; });
+      saveState("keymsg","warn","⚠ 需刷入 R2.5.0 固件后才能配置实体按键");
+    });
+}
+$("keySave").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){ saveState("keymsg","warn","⚠ 本地预览：配置未写入设备"); return; }
+  var ag = +$("keyAGpio").value || -1, af = +$("keyAFunc").value || 0;
+  var bg = +$("keyBGpio").value || -1, bf = +$("keyBFunc").value || 0;
+  if (ag >= 0 && bg >= 0 && ag === bg){ saveState("keymsg","err","✗ 两个按键不能共用同一个 GPIO"); return; }
+  saveState("keymsg","busy","保存中…");
+  fetch(api("/api/keys"), { method:"POST", headers:{ "Content-Type":"text/plain" },
+    body:"a_gpio="+ag+"&a_func="+af+"&b_gpio="+bg+"&b_func="+bf })
+    .then(function(r){ if(!r.ok) throw {code:r.status}; return r.json(); })
+    .then(function(){ saveState("keymsg","ok","✓ 已保存并生效（GPIO 输入立即挂上；保存后建议立即测试模拟点击）"); })
+    .catch(function(e){
+      saveState("keymsg","err",(e && e.code===404) ? "✗ 需 R2.5.0 固件" : "✗ 保存失败，请重试");
+    });
+});
+$("keySimCar").addEventListener("click", function(){
+  if (LOCAL_PREVIEW){ saveState("keySimCarMsg","warn","⚠ 本地预览：无法触发"); return; }
+  saveState("keySimCarMsg","busy","已发送，正在打断并换下一张（整屏刷新约 15~25 秒）…");
+  fetch(api("/api/key/sim?k=0"), { method:"POST" })
+    .then(function(r){ if (!r.ok) throw { code: r.status }; return r.json(); })
+    .then(function(j){ saveState("keySimCarMsg","ok","✓ 已触发" + (j.act ? "（" + j.act + "）" : "")); })
+    .catch(function(e){
+      saveState("keySimCarMsg","err",(e && e.code === 404)
+        ? "✗ 需 R2.5.0 固件" : "✗ 触发失败");
+    });
+});
+keyLoad();
+
+/* R2.3.0 ③：全局日历设置（移入日历功能页，改任何选项即时预览） */
+function gcalSyncUI(){
+  $("gcalOn").checked = !!cfg.gcalOn;
+  $("gcalDate").checked = cfg.gcalDate !== false;
+  $("gcalTime").checked = cfg.gcalTime !== false;
+  $("gcalLunar").checked = cfg.gcalLunar !== false;
+  $("gcalFest").checked = cfg.gcalFest !== false;
+  $("gcalYiJi").checked = cfg.gcalYiJi !== false;
+  $("gcalBat").checked = !!cfg.gcalBat;
+  $("gcalPos").value = cfg.gcalPos || "br";
+  $("gcalAlign").value = cfg.gcalAlign || "left";
+  $("gcalSize").value = +cfg.gcalSize || 26;
+  $("gcalSizeOut").textContent = $("gcalSize").value;
+}
+function gcalCollect(){
+  cfg.gcalOn = $("gcalOn").checked;
+  cfg.gcalDate = $("gcalDate").checked;
+  cfg.gcalTime = $("gcalTime").checked;
+  cfg.gcalLunar = $("gcalLunar").checked;
+  cfg.gcalFest = $("gcalFest").checked;
+  cfg.gcalYiJi = $("gcalYiJi").checked;
+  cfg.gcalBat = $("gcalBat").checked;
+  cfg.gcalPos = $("gcalPos").value;
+  cfg.gcalAlign = $("gcalAlign").value;
+  cfg.gcalSize = +$("gcalSize").value || 26;
+  saveCfg();
+}
+/* 简约日历叠加预览：模拟一张左亮右暗的样图，验证自动反色/位置/字号效果。
+   预览始终画出叠加效果（勾选框只决定是否烙进实际上屏画面）。 */
+function gcalPrevDraw(){
+  var cv = $("gcalPrev"); if (!cv) return;
+  var ctx = cv.getContext("2d", { willReadFrequently: true });
+  var W = cv.width, H = cv.height;
+  var g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#f5f2ea"); g.addColorStop(0.55, "#cfc8b8"); g.addColorStop(1, "#4a4237");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(0,0,0,0.08)";
+  for (var i = 0; i < 6; i++) ctx.fillRect(0, H * i / 6, W, 3);
+  var saved = cfg.gcalOn;
+  cfg.gcalOn = true;               /* 预览强制画出来 */
+  applyGlobalCalendar(ctx, W, H);
+  cfg.gcalOn = saved;
+}
+gcalSyncUI();
+["gcalOn","gcalDate","gcalTime","gcalLunar","gcalFest","gcalYiJi","gcalBat","gcalPos","gcalAlign"].forEach(function(id){
+  $("" + id).addEventListener("change", function(){ gcalCollect(); gcalPrevDraw(); });
+});
+$("gcalSize").addEventListener("input", function(){
+  $("gcalSizeOut").textContent = this.value;
+  gcalCollect(); gcalPrevDraw();
+});
+$("gcalApply").addEventListener("click", function(){
+  gcalCollect();
+  gcalPrevDraw();
+  schedulePreview(false);          /* 重绘编辑器预览，所见即所得 */
+  saveState("gcalmsg","ok","✓ 已保存（新上传画面立即生效；已上传画面需重烙）");
+});
+
+/* ==================================================================
+   R2.5.9：整屏日历预览（深色大字版式，与固件 draw_neo 同一套坐标口径；
+   最终以固件渲染为准。字体保持固件原样不更改，只有 9 项四色可调）
+   ================================================================== */
+var CAL_C_PAL = ["#101010", "#f8f6ee", "#e8b90f", "#d43a2a"];  /* 0黑 1白 2黄 3红 */
+function drawCalPreview(){
+  try { drawCalPreviewInner(); }
+  catch(e){
+    var m = $("calPrevSrc"); if (m) m.textContent = "预览出错：" + e.message;
+    if (window.console && console.warn) console.warn("calPrev", e);
+  }
+}
+function drawCalPreviewInner(){
+  /* R2.5.9：深色大字版式，坐标口径与固件 draw_neo（552x768 逻辑坐标）1:1 对齐 */
+  var cv = $("calPrev"); if (!cv) return;
+  var ctx = cv.getContext("2d");
+  var W = cv.width, H = cv.height;
+  var n = new Date();
+  var y = n.getFullYear(), mo = n.getMonth() + 1, today = n.getDate();
+  var C = calColorsFromUI();
+  var col = function(k){ return CAL_C_PAL[clamp(k|0, 0, 3)]; };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = col(C.cbg);
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "center";
+  var sans = "-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif";
+  var F = function(w, px){ return w + " " + Math.round(px) + "px " + sans; };
+  var wd = ["一","二","三","四","五","六","日"];
+  var lunar = (typeof solarlunar === "object" && solarlunar.solar2lunar)
+    ? solarlunar.solar2lunar(y, mo, today) : null;
+
+  /* 顶部：超大 "MM DD"（月 cmon / 日 cday），整体居中 + 白描边（固件 NEO_DIG 盒 100x128，间距 18，顶 34） */
+  var DW = 100, GAP = 18, TOPV = 34;
+  var u0 = (W - (4 * DW + 3 * GAP)) / 2;
+  var big = ("0" + mo).slice(-2) + ("0" + today).slice(-2);
+  ctx.font = F(700, 170);
+  ctx.textAlign = "center";
+  ctx.strokeStyle = col(C.cedge); ctx.lineWidth = 6; ctx.lineJoin = "round";
+  var BIG_BASE = TOPV + 128;                 /* 固件字模盒 100x128：基线 = 盒顶 + 字高 */
+  for (var i = 0; i < 4; i++){
+    var cx = u0 + i * (DW + GAP) + DW / 2;
+    ctx.strokeText(big.charAt(i), cx, BIG_BASE);
+    ctx.fillStyle = col(i < 2 ? C.cmon : C.cday);
+    ctx.fillText(big.charAt(i), cx, BIG_BASE);
+  }
+  ctx.lineWidth = 1;
+
+  /* R3.2.0：天气行（大字下方）。有今日预报就显示天气/温度/更新时刻，否则显示「天气获取失败」。 */
+  if (cfg.calWOn){
+    var td = (weather.valid && weather.days.length) ? (weatherAt(y, mo, today) || weather.days[0]) : null;
+    ctx.font = F(500, 24);
+    ctx.textAlign = "center";
+    if (td){
+      ctx.fillStyle = col(C.clun);
+      var tlo = isFinite(+td.lo) ? +td.lo : 0, thi = isFinite(+td.hi) ? +td.hi : 0;
+      var wtxt = "今日天气 " + wmoText(td.code) + " " + tlo.toFixed(0) + "°/" + thi.toFixed(0) + "°";
+      if (weather.ts){
+        var du = new Date(weather.ts * 1000);
+        wtxt += " 更新" + ("0" + du.getHours()).slice(-2) + ":" + ("0" + du.getMinutes()).slice(-2);
+      }
+      ctx.fillText(wtxt, W / 2, 204);
+    } else {
+      ctx.fillStyle = col(C.chol);
+      ctx.fillText("天气获取失败", W / 2, 204);
+    }
+  }
+
+  /* 中部：周一打头 7 列表头 + 5 行月格（R3.4.0：表头基线 254, 首行 292, 行高 80） */
+  var gx0 = 20, cw = (W - 2 * gx0) / 7;
+  var GY = 292, RH = 80;
+  var dim = new Date(y, mo, 0).getDate();
+  var dimP = new Date(y, mo - 1, 0).getDate();
+  var col0 = (new Date(y, mo - 1, 1).getDay() + 6) % 7;   /* 列 0 = 周一 */
+  ctx.font = F(600, 24);
+  for (var c = 0; c < 7; c++){
+    ctx.fillStyle = col(c >= 5 ? C.chol : C.clun);
+    ctx.fillText(wd[c], gx0 + cw * c + cw / 2, 254);
+  }
+
+  for (var cell = 0; cell < 35; cell++){
+    var cc = cell % 7, row = Math.floor(cell / 7);
+    var cx = gx0 + cw * cc + cw / 2, cy = GY + row * RH;
+    var day, yr2 = y, mon2 = mo, next = 0;
+    if (cell >= col0 && cell - col0 < dim){ day = cell - col0 + 1; }
+    else if (cell < col0){ day = dimP - (col0 - cell) + 1; mon2 = mo - 1; if (mon2 < 1){ mon2 = 12; yr2--; } next = -1; }
+    else { day = cell - col0 - dim + 1; mon2 = mo + 1; if (mon2 > 12){ mon2 = 1; yr2++; } next = 1; }
+    var isToday = (!next && day === today);
+    var isHol = (!next && !!GCAL_FEST[mo + "-" + day]);
+    /* 今日 = 白描边框 */
+    if (isToday){
+      ctx.strokeStyle = col(C.ctoday); ctx.lineWidth = 2.5;
+      if (ctx.roundRect){
+        ctx.beginPath();
+        ctx.roundRect(cx - cw / 2 + 3, cy + 4, cw - 6, 54, 9);
+        ctx.stroke();
+      } else
+        ctx.strokeRect(cx - cw / 2 + 3, cy + 4, cw - 6, 54);
+      ctx.lineWidth = 1;
+    }
+    /* R3.2.0：每格顶部 2 字天气角标（画在日期数字上方）；今日只用白框、「今」字已删除 */
+    var wd2 = (cfg.calWOn && weather.valid) ? weatherAt(yr2, mon2, day) : null;
+    if (wd2){
+      ctx.font = F(500, 16);
+      ctx.fillStyle = (next || cc >= 5 || isHol) ? col(C.clun) : col(C.cgrid);
+      ctx.textAlign = "center";
+      ctx.fillText(wmoShort(wd2.code), cx, cy - 2);
+    }
+    /* R2.6.1：补位格（上月尾/下月头）也取对应月农历下标，与固件同口径 */
+    var small = "";
+    var ld = null;
+    try {
+      if (typeof solarlunar === "object" && solarlunar.solar2lunar)
+        ld = solarlunar.solar2lunar(yr2, mon2, day);
+    } catch(e){}
+    if (ld) small = GCAL_LFEST[ld.lMonth + "-" + ld.lDay] || ld.term || (ld.dayCn || "");
+    /* 补位数字用农历色（与固件一致，原「背景色数字」= 黑底黑字隐形已修） */
+    var numCol = next ? col(C.clun) : (isToday ? col(C.ctoday)
+                 : ((cc >= 5 || isHol) ? col(C.chol) : col(C.cgrid)));
+    var smlCol = next ? col(C.clun) : ((cc >= 5 || isHol) ? col(C.chol) : col(C.clun));
+    ctx.font = F(700, 32);
+    ctx.fillStyle = numCol;
+    ctx.fillText(String(day), cx, cy + 32);
+    if (small){
+      ctx.font = F(500, 16);
+      ctx.fillStyle = smlCol;
+      ctx.fillText(small, cx, cy + 52);
+    }
+  }
+
+  /* 底部双栏（FOOT=684，与固件 NEO_FOOT_V 一致）：左 = 农历/星期 + 干支两行；右 rx=290 = 宜/忌 */
+  var FOOT = 684;
+  var rx = 290;   /* R2.6.0 左右对称分界（提前定义，供左栏 clip 与右栏共用） */
+  if (lunar && lunar.monthCn){
+    var wdD = (new Date(y, mo - 1, today).getDay() + 6) % 7;
+    ctx.textAlign = "left";
+    ctx.font = F(600, 24);
+    ctx.fillStyle = col(C.clun);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, FOOT, rx - 12, 80); ctx.clip();
+    ctx.fillText("农历" + (lunar.isLeap ? "闰" : "") + lunar.monthCn + lunar.dayCn
+      + " 星期" + wd[wdD], gx0 + 4, FOOT + 22);
+    ctx.fillText((lunar.gzYear || "") + (lunar.animal || "") + "年 "
+      + (lunar.gzMonth || "") + "月 " + (lunar.gzDay || "") + "日", gx0 + 4, FOOT + 54);
+    ctx.restore();
+    /* R2.6.0 左右对称：右栏从 290 起，左栏裁剪到 278，各占约半屏 */
+    var jian = GCAL_JIAN[((lunar.lDay - 1) % 12 + 12) % 12];
+    var yiArr = GCAL_JIAN_YI[jian] || [], jiArr = GCAL_JIAN_JI[jian] || [];
+    var maxW = W - rx - 44;
+    function yijiRow(tag, tagCol, items, by){
+      ctx.fillStyle = col(tagCol);
+      if (ctx.roundRect){
+        ctx.beginPath(); ctx.roundRect(rx, FOOT + by - 22, 26, 24, 3); ctx.fill();
+      } else ctx.fillRect(rx, FOOT + by - 22, 26, 24);
+      ctx.fillStyle = (tagCol === 0) ? CAL_C_PAL[1] : CAL_C_PAL[0];
+      ctx.font = F(700, 24);
+      ctx.fillText(tag, rx + 6, FOOT + by);
+      var txt = " " + items.slice(0, 3).join(" ");
+      ctx.font = F(500, 24);
+      ctx.fillStyle = col(tagCol);
+      while (txt.length > 1 && ctx.measureText(txt).width > maxW) txt = txt.slice(0, -1);
+      ctx.fillText(txt, rx + 34, FOOT + by);
+    }
+    yijiRow("宜", C.cyi, yiArr, 26);
+    yijiRow("忌", C.cji, jiArr, 58);
+  }
+  ctx.textAlign = "center";
+}
+
+/* R3.2.0：画笔步骤已删除 —— 上屏用画质区的「上传并刷新屏幕」(go)，加入轮播用「＋ 加入轮播」。 */
+
+CAL_C_FIELDS.forEach(function(f){
+
+  $(f[0]).addEventListener("change", drawCalPreview);
+});
+if ($("calPrev")) drawCalPreview();          /* 首屏先画一次，切到日历 tab 再重画 */
+
+
+/* ==================================================================
+   R3.2.0：图文流程 = ①选图调画质 → ②上屏/轮播。画笔已删除，
+   「＋ 加入轮播」入口移到画质区，这里只接它的入队逻辑。
+   ================================================================== */
+(function imageFlowInit(){
+  var bAdd = document.getElementById("padAddCar");
+  if (bAdd) bAdd.addEventListener("click", carAddCurrent);
+})();
+
+carRefresh();   /* R1.4.0：轮播列表（R1.5.0 起在首页「轮播」tab） */
+calRefresh();   /* R1.5.0：设备页日历状态；R3.1.0 起 calTake 同时回读设备存的 15 天天气 */
+rssLoad();      /* R3.2.0：RSS 订阅状态回显 */
+
+/* R3.4.0：网页心跳 —— 页面开着且在前台时每 20s 摸一下 /api/ping（固件侧只续命不做事）。
+   设备原本按「定时窗口」180s 空闲就深睡，配置到一半热点没了，保存请求全变「保存中… 失败」。 */
+(function rssHeartbeat(){
+  if (LOCAL_PREVIEW) return;
+  var last = 0;
+  function beat(){
+    if (document.hidden) return;
+    var now = Date.now();
+    if (now - last < 15000) return;   /* 可见性切换触发的重复心跳节流 */
+    last = now;
+    fetch(api("/api/ping"), { cache: "no-store" }).catch(function(){});
+  }
+  setInterval(beat, 20000);
+  document.addEventListener("visibilitychange", beat);
+  setTimeout(beat, 4000);
+})();
+/* R3.1.0：天气由设备自主联网拉取，页面不再 fetch Open-Meteo。
+   预览里的天气数据来自 calRefresh→calTake 的设备回读（w15）。 */
+</script>
+</body>
+</html>
