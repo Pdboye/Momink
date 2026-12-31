@@ -1,0 +1,70 @@
+name: 问题反馈 (Bug Report)
+description: 报告固件 / 控制页 / 刷机中的问题
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请尽量提供完整信息，便于定位。安全漏洞请勿在此公开，见 [SECURITY.md](../../SECURITY.md)。
+
+  - type: input
+    id: version
+    attributes:
+      label: 固件版本
+      description: 设置页或 GET /api/info 返回的 ver
+      placeholder: "R3.6.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: power
+    attributes:
+      label: 供电方式
+      options:
+        - 锂电池
+        - 电脑 USB
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器与系统
+      placeholder: "Edge 130 / Windows 11"
+    validations:
+      required: false
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 连接热点 ...
+        2. 打开 ... 页面
+        3. 点击 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为 / 报错信息
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 串口日志（115200）或控制台报错
+      render: text
+    validations:
+      required: false

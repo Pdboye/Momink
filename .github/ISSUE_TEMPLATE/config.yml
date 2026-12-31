@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 上游项目 atunverse/moink
+    url: https://github.com/atunverse/moink
+    about: 原始实现与 eink-warm 算法来源；本项目的衍生改动请在本仓库提 Issue
